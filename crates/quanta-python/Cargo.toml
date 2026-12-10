@@ -1,0 +1,19 @@
+[package]
+name = "quanta-python"
+description = "Python bindings for the Quanta vector database"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lib]
+name = "_quanta"
+crate-type = ["cdylib"]
+
+[dependencies]
+quanta = { path = "../quanta", features = ["mmap", "parallel"] }
+serde_json = { workspace = true }
+pyo3 = { version = "0.30", features = ["abi3-py39"] }
+numpy = "0.30"

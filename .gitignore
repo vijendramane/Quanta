@@ -1,0 +1,15 @@
+/target
+**/*.rs.bk
+*.qdb
+*.qdb.wal
+*.qdb.tmp
+__pycache__/
+*.pyc
+.venv/
+*.so
+*.pyd
+/crates/quanta-python/python/quanta/*.so
+/web/pkg/
+/dist/
+.pytest_cache/
+node_modules/

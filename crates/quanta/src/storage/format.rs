@@ -208,6 +208,13 @@ pub(crate) fn decode_state(bytes: &[u8], header: &Header, verify: bool) -> Resul
     Ok(state)
 }
 
+/// Decode only the configuration, which is the first field of the state
+/// section (bincode: u64 length + UTF-8 bytes), without touching the rest.
+pub(crate) fn decode_config_json(state_prefix: &[u8]) -> Result<String> {
+    let s: String = bincode::deserialize(state_prefix)?;
+    Ok(s)
+}
+
 /// Copy a little-endian vector section into RAM, checking its checksum when asked.
 pub(crate) fn decode_vectors(bytes: &[u8], header: &Header, verify: bool) -> Result<VectorStore> {
     if verify && crc32fast::hash(bytes) != header.vec_crc {

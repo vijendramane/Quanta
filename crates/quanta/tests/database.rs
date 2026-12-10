@@ -375,6 +375,13 @@ fn locking_and_config_checks() {
     assert_eq!(db.config().hnsw.ef_search, 300);
     drop(db);
 
+    let stored = Database::stored_config(&path).unwrap();
+    assert_eq!(stored.dim, 8);
+    assert_eq!(
+        stored.hnsw.ef_search, 128,
+        "override was not persisted without a checkpoint"
+    );
+
     let junk = dir.path().join("junk.qdb");
     std::fs::write(&junk, vec![7u8; 1000]).unwrap();
     assert!(matches!(

@@ -269,6 +269,38 @@ impl Database {
         Ok(db)
     }
 
+    /// Read the configuration stored in a database file without opening it
+    /// (no lock is taken and nothing but the header and config is read).
+    pub fn stored_config(path: impl AsRef<Path>) -> Result<Config> {
+        let path = path.as_ref();
+        let mut file = File::open(path)?;
+        let file_len = file.metadata()?.len();
+        let mut hbuf = vec![0u8; HEADER_LEN];
+        file.read_exact(&mut hbuf).map_err(|_| {
+            Error::Corrupted(format!(
+                "{} is too small to be a Quanta database",
+                path.display()
+            ))
+        })?;
+        let header = Header::decode(&hbuf, file_len)?;
+        file.seek(SeekFrom::Start(header.state_offset))?;
+        let mut len_buf = [0u8; 8];
+        file.read_exact(&mut len_buf)?;
+        let len = u64::from_le_bytes(len_buf);
+        if len > header.state_len.saturating_sub(8) {
+            return Err(Error::Corrupted(
+                "stored config length is out of range".into(),
+            ));
+        }
+        let mut prefix = len_buf.to_vec();
+        prefix.resize(8 + len as usize, 0);
+        file.read_exact(&mut prefix[8..])?;
+        let json = format::decode_config_json(&prefix)?;
+        let config: Config = serde_json::from_str(&json)
+            .map_err(|e| Error::Corrupted(format!("stored config: {e}")))?;
+        Ok(config)
+    }
+
     /// Load a database from bytes produced by [`Database::to_bytes`] (or a database file).
     /// The result lives in memory.
     pub fn from_bytes(bytes: &[u8]) -> Result<Self> {
@@ -291,12 +323,11 @@ impl Database {
         let mut state_bytes = vec![0u8; header.state_len as usize];
         file.seek(SeekFrom::Start(header.state_offset))?;
         file.read_exact(&mut state_bytes)?;
-        let stored: Config = serde_json::from_str(
-            &format::decode_state(&state_bytes, &header, true).map(|s| s.config_json)?,
-        )
-        .map_err(|e| Error::Corrupted(format!("stored config: {e}")))?;
+        // Checksums are always verified for the (small) state section.
+        let state = format::decode_state(&state_bytes, &header, true)?;
+        let stored: Config = serde_json::from_str(&state.config_json)
+            .map_err(|e| Error::Corrupted(format!("stored config: {e}")))?;
         let storage_cfg = override_cfg.map_or(&stored.storage, |c| &c.storage);
-        let state = format::decode_state(&state_bytes, &header, false)?;
         let vectors = Self::load_vectors(
             &mut file,
             &header,

@@ -1,6 +1,6 @@
 """End-to-end Python example: build, persist, reopen, filter and benchmark.
 
-    pip install quanta-vectordb   (or: cd crates/quanta-python && maturin develop --release)
+    cd crates/quanta-python && maturin develop --release   (see docs/RUN_AND_DEPLOY.md)
     python examples/python_demo.py
 """
 

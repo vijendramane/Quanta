@@ -101,6 +101,9 @@ filters, benchmarks recall and latency on your device, and saves/loads databases
 
 ## Documentation
 
+**[docs/RUN_AND_DEPLOY.md](docs/RUN_AND_DEPLOY.md)** is the step-by-step guide to running Quanta on your
+computer and putting the browser demo online for free (GitHub Pages, Netlify, Cloudflare Pages).
+
 **[docs/GUIDE.md](docs/GUIDE.md)** is the complete guide: concepts, installation, the Rust / Python /
 JavaScript APIs, filters, every configuration option, tuning, durability, deploying to a Raspberry Pi
 or phone, benchmarking, and troubleshooting.

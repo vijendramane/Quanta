@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quanta — vector database in your browser</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+        <circle cx="9" cy="10" r="3.2"/><circle cx="22" cy="8" r="2.6"/><circle cx="16" cy="20" r="3.6"/>
+        <circle cx="25" cy="22" r="2.2"/><circle cx="7" cy="24" r="2"/>
+        <path d="M9 10 L22 8 M9 10 L16 20 M22 8 L16 20 M16 20 L25 22 M16 20 L7 24" />
+      </svg>
+      <div>
+        <h1>Quanta</h1>
+        <p class="tagline">Embedded vector database · running 100% in your browser</p>
+      </div>
+    </div>
+    <div class="chips" id="env-chips"><span class="chip">loading WebAssembly…</span></div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button role="tab" class="tab active" data-tab="search">Search</button>
+    <button role="tab" class="tab" data-tab="bench">Benchmark</button>
+    <button role="tab" class="tab" data-tab="storage">Storage</button>
+  </nav>
+
+  <main>
+    <!-- ============ SEARCH ============ -->
+    <section id="tab-search" class="panel active">
+      <div class="grid">
+        <aside class="card">
+          <h2>1 · Data</h2>
+          <p class="muted">Load documents, embed them with Quanta's built-in hashing embedder, and index them.</p>
+          <p class="hint">The built-in embedder is <b>lexical</b>: it matches shared words and word parts, with no model download. For meaning-level search, insert vectors from a neural embedding model through the API.</p>
+          <label class="field">Embedding size
+            <select id="embed-dim">
+              <option value="128">128 dims</option>
+              <option value="256">256 dims</option>
+              <option value="512" selected>512 dims</option>
+            </select>
+          </label>
+          <div class="row">
+            <button id="load-sample" class="primary">Load sample (60 docs)</button>
+          </div>
+          <label class="file">
+            <input id="doc-file" type="file" accept=".json,.jsonl,.csv,.txt">
+            <span>…or open your own file</span>
+          </label>
+          <p class="hint">JSON array / JSONL of objects with a <code>text</code> field, CSV with a
+            <code>text</code> column, or a .txt file with one document per line. Other fields become filterable metadata.</p>
+          <div id="data-status" class="status"></div>
+        </aside>
+
+        <div class="card main-card">
+          <h2>2 · Search</h2>
+          <form id="search-form" class="search-row">
+            <input id="query" type="search" placeholder="e.g. searching vectors on small devices" autocomplete="off" disabled>
+            <label class="k">k <input id="k" type="number" min="1" max="100" value="5"></label>
+            <button class="primary" id="search-btn" disabled>Search</button>
+          </form>
+
+          <details id="filter-box" class="filters">
+            <summary>Metadata filter <span id="filter-summary" class="muted">none</span></summary>
+            <div class="filter-grid">
+              <label class="field">Category
+                <select id="f-category"><option value="">any</option></select>
+              </label>
+              <label class="field">Year from <input id="f-year-min" type="number" placeholder="any"></label>
+              <label class="field">Year to <input id="f-year-max" type="number" placeholder="any"></label>
+            </div>
+            <label class="field">Filter JSON (edit freely — supports $eq $ne $gt $gte $lt $lte $in $nin $exists $and $or $not)
+              <textarea id="filter-json" rows="3" spellcheck="false">{}</textarea>
+            </label>
+            <div id="filter-error" class="error"></div>
+          </details>
+
+          <div id="search-meta" class="muted small"></div>
+          <ol id="results" class="results"></ol>
+          <div id="search-empty" class="empty">Load some data to start searching.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ BENCHMARK ============ -->
+    <section id="tab-bench" class="panel">
+      <div class="grid">
+        <aside class="card">
+          <h2>Benchmark</h2>
+          <p class="muted">Indexes synthetic clustered vectors, then measures recall against exact search, latency and memory — live on this device.</p>
+          <label class="field">Vectors <input id="b-n" type="number" value="20000" min="1000" max="200000" step="1000"></label>
+          <label class="field">Dimensions <input id="b-dim" type="number" value="128" min="8" max="2048" step="8"></label>
+          <label class="field">k (neighbours) <input id="b-k" type="number" value="10" min="1" max="100"></label>
+          <label class="field">ef values <input id="b-ef" type="text" value="16,32,64,128,256"></label>
+          <label class="field">Queries <input id="b-q" type="number" value="200" min="10" max="2000"></label>
+          <label class="check"><input id="b-pq" type="checkbox" checked> Product quantization (compressed search)</label>
+          <button id="b-run" class="primary">Run benchmark</button>
+          <div class="progress"><div id="b-bar"></div></div>
+          <div id="b-status" class="status"></div>
+        </aside>
+        <div class="card main-card">
+          <h2>Results</h2>
+          <div id="b-tiles" class="tiles"></div>
+          <table id="b-table" class="table" hidden>
+            <thead><tr><th>ef</th><th>recall@k</th><th>mean latency</th><th>p95 latency</th><th>queries / s</th></tr></thead>
+            <tbody></tbody>
+          </table>
+          <div id="b-empty" class="empty">Press <b>Run benchmark</b> to measure Quanta on this machine.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ STORAGE ============ -->
+    <section id="tab-storage" class="panel">
+      <div class="grid">
+        <aside class="card">
+          <h2>Persistence</h2>
+          <p class="muted">The search database serialises to the same <code>.qdb</code> format the native library writes — files move freely between Rust, Python and the browser.</p>
+          <div class="stack">
+            <button id="s-save" class="primary">Save to browser storage</button>
+            <button id="s-load">Load from browser storage</button>
+            <button id="s-download">Download .qdb file</button>
+            <label class="file"><input id="s-open" type="file" accept=".qdb"><span>Open a .qdb file…</span></label>
+            <button id="s-compact">Compact (drop deleted records)</button>
+            <button id="s-clear" class="danger">Delete saved copy</button>
+          </div>
+          <div id="s-status" class="status"></div>
+        </aside>
+        <div class="card main-card">
+          <h2>Database statistics</h2>
+          <div id="s-tiles" class="tiles"></div>
+          <pre id="s-stats" class="code">No database loaded.</pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">Quanta · HNSW + product quantization · Rust → WebAssembly · <span id="foot-version"></span></footer>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

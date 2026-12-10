@@ -2,8 +2,8 @@
 //!
 //! [`HashEmbedder`] turns text into a fixed-size vector by hashing word
 //! unigrams, word bigrams and character trigrams into buckets (the "hashing
-//! trick"), using signed hashing to reduce collision bias and sub-linear term
-//! weighting. The result captures **lexical** similarity (shared words, word
+//! trick"). Stop-words are dropped, words are lightly stemmed, hashing is
+//! signed to cancel collision bias, and term weights are sub-linear. The result captures **lexical** similarity (shared words, word
 //! stems, typos) — not deep meaning like a neural model would.
 //!
 //! It exists so Quanta can do useful text search fully offline, on any
@@ -17,8 +17,10 @@ pub struct HashEmbedder {
 }
 
 const WORD_WEIGHT: f32 = 1.0;
-const BIGRAM_WEIGHT: f32 = 0.7;
-const TRIGRAM_WEIGHT: f32 = 0.35;
+const BIGRAM_WEIGHT: f32 = 0.5;
+/// Total weight shared by all character trigrams of one word, so long words
+/// do not drown out the word-level signal.
+const TRIGRAMS_PER_WORD_WEIGHT: f32 = 0.6;
 
 impl HashEmbedder {
     /// Create an embedder producing `dim`-dimensional vectors (`dim > 0`).
@@ -32,7 +34,8 @@ impl HashEmbedder {
         self.dim
     }
 
-    /// Embed `text`. The result is L2-normalised; empty text gives all zeros.
+    /// Embed `text`. The result is L2-normalised; text without content words
+    /// (empty, punctuation, only stop-words) gives all zeros.
     pub fn embed(&self, text: &str) -> Vec<f32> {
         let mut counts: std::collections::BTreeMap<u64, f32> = std::collections::BTreeMap::new();
         let words = tokenize(text);
@@ -42,9 +45,11 @@ impl HashEmbedder {
                 .chain(w.chars())
                 .chain(std::iter::once(' '))
                 .collect();
+            let n_tri = padded.len().saturating_sub(2).max(1) as f32;
             for tri in padded.windows(3) {
                 let s: String = tri.iter().collect();
-                *counts.entry(fnv1a(b"c", s.as_bytes())).or_default() += TRIGRAM_WEIGHT;
+                *counts.entry(fnv1a(b"c", s.as_bytes())).or_default() +=
+                    TRIGRAMS_PER_WORD_WEIGHT / n_tri;
             }
         }
         for pair in words.windows(2) {
@@ -54,10 +59,15 @@ impl HashEmbedder {
 
         let mut v = vec![0f32; self.dim];
         for (h, weight) in counts {
-            let idx = (h % self.dim as u64) as usize;
-            let sign = if (h >> 63) == 0 { 1.0 } else { -1.0 };
             // Sub-linear term frequency: repeated words matter, but less and less.
-            v[idx] += sign * (1.0 + weight.ln_1p());
+            let w = weight.ln_1p() * std::f32::consts::FRAC_1_SQRT_2;
+            // Each feature lands in two signed buckets: genuine matches add up on
+            // both, while accidental collisions with other features average out.
+            for probe in [h, h.rotate_left(32).wrapping_mul(0x9E37_79B9_7F4A_7C15)] {
+                let idx = (probe % self.dim as u64) as usize;
+                let sign = if (probe >> 63) == 0 { 1.0 } else { -1.0 };
+                v[idx] += sign * w;
+            }
         }
         let norm = v.iter().map(|x| x * x).sum::<f32>().sqrt();
         if norm > 0.0 {
@@ -67,11 +77,56 @@ impl HashEmbedder {
     }
 }
 
-/// Lower-case alphanumeric tokens (Unicode aware).
+/// Common English function words that carry little meaning.
+const STOP_WORDS: &[&str] = &[
+    "a", "about", "after", "all", "also", "an", "and", "any", "are", "as", "at", "be", "been",
+    "before", "being", "but", "by", "can", "could", "did", "do", "does", "each", "for", "from",
+    "had", "has", "have", "he", "her", "his", "how", "i", "if", "in", "into", "is", "it", "its",
+    "just", "me", "more", "most", "my", "no", "not", "of", "on", "once", "only", "or", "other",
+    "our", "out", "over", "own", "same", "she", "so", "some", "such", "than", "that", "the",
+    "their", "them", "then", "there", "these", "they", "this", "those", "through", "to", "too",
+    "under", "until", "up", "very", "was", "we", "were", "what", "when", "where", "which", "while",
+    "who", "why", "will", "with", "would", "you", "your",
+];
+
+/// Very light suffix stripping so "searching", "searches" and "search" share a feature.
+fn stem(word: &str) -> String {
+    for suffix in [
+        "ingly", "edly", "ing", "ies", "ied", "ers", "er", "es", "ed", "ly", "s",
+    ] {
+        if let Some(base) = word.strip_suffix(suffix)
+            && base.chars().count() >= 3
+            && !(suffix == "s"
+                && (base.ends_with('s') || base.ends_with('u') || base.ends_with('i')))
+        {
+            return match suffix {
+                "ies" | "ied" => format!("{base}y"),
+                // "running" -> "runn" -> "run", "stopped" -> "stop"
+                "ing" | "ed" | "er" | "ers" => undouble(base),
+                _ => base.to_string(),
+            };
+        }
+    }
+    word.to_string()
+}
+
+fn undouble(base: &str) -> String {
+    let chars: Vec<char> = base.chars().collect();
+    let n = chars.len();
+    if n >= 4 && chars[n - 1] == chars[n - 2] && !"aeiouslz".contains(chars[n - 1]) {
+        chars[..n - 1].iter().collect()
+    } else {
+        base.to_string()
+    }
+}
+
+/// Lower-case alphanumeric content words, stemmed (Unicode aware).
 fn tokenize(text: &str) -> Vec<String> {
     text.split(|c: char| !c.is_alphanumeric())
         .filter(|t| !t.is_empty())
         .map(|t| t.to_lowercase())
+        .filter(|t| !STOP_WORDS.contains(&t.as_str()))
+        .map(|t| stem(&t))
         .collect()
 }
 
@@ -115,6 +170,23 @@ mod tests {
             dot(&q, &near),
             dot(&q, &far)
         );
+    }
+
+    #[test]
+    fn stemming_and_stop_words() {
+        assert_eq!(stem("searching"), "search");
+        assert_eq!(stem("databases"), "databas");
+        assert_eq!(stem("database"), "database");
+        assert_eq!(stem("stories"), "story");
+        assert_eq!(stem("glass"), "glass");
+        assert_eq!(stem("is"), "is");
+        assert_eq!(stem("running"), "run");
+        assert_eq!(stem("runners"), "run");
+        assert_eq!(stem("stopped"), "stop");
+        assert_eq!(stem("falling"), "fall");
+        assert_eq!(tokenize("The cat is on the mat"), vec!["cat", "mat"]);
+        let e = HashEmbedder::new(64);
+        assert!(e.embed("the and of").iter().all(|&x| x == 0.0));
     }
 
     #[test]

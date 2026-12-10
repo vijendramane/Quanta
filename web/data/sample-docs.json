@@ -1,0 +1,362 @@
+[
+ {
+  "id": "technology-01",
+  "text": "Rust guarantees memory safety without a garbage collector, which makes it ideal for systems programming.",
+  "category": "technology",
+  "year": 2021
+ },
+ {
+  "id": "technology-02",
+  "text": "WebAssembly runs compiled code in the browser at near-native speed.",
+  "category": "technology",
+  "year": 2019
+ },
+ {
+  "id": "technology-03",
+  "text": "Vector databases store embeddings and find the most similar items using nearest neighbour search.",
+  "category": "technology",
+  "year": 2024
+ },
+ {
+  "id": "technology-04",
+  "text": "HNSW builds a layered graph so approximate nearest neighbour queries take logarithmic time.",
+  "category": "technology",
+  "year": 2018
+ },
+ {
+  "id": "technology-05",
+  "text": "Product quantization compresses high-dimensional vectors into compact byte codes.",
+  "category": "technology",
+  "year": 2020
+ },
+ {
+  "id": "technology-06",
+  "text": "A Raspberry Pi can run small machine learning models directly on the device without the cloud.",
+  "category": "technology",
+  "year": 2023
+ },
+ {
+  "id": "technology-07",
+  "text": "SIMD instructions process several numbers at once, speeding up distance calculations.",
+  "category": "technology",
+  "year": 2017
+ },
+ {
+  "id": "technology-08",
+  "text": "Memory-mapped files let the operating system load only the pages a program actually touches.",
+  "category": "technology",
+  "year": 2016
+ },
+ {
+  "id": "technology-09",
+  "text": "A write-ahead log records every change before it is applied so a crash never loses data.",
+  "category": "technology",
+  "year": 2022
+ },
+ {
+  "id": "technology-10",
+  "text": "Large language models turn sentences into embeddings that capture their meaning.",
+  "category": "technology",
+  "year": 2025
+ },
+ {
+  "id": "science-01",
+  "text": "Black holes bend light so strongly that nothing can escape once it crosses the event horizon.",
+  "category": "science",
+  "year": 2019
+ },
+ {
+  "id": "science-02",
+  "text": "The James Webb Space Telescope observes infrared light from the earliest galaxies.",
+  "category": "science",
+  "year": 2022
+ },
+ {
+  "id": "science-03",
+  "text": "DNA stores genetic information as a sequence of four chemical bases.",
+  "category": "science",
+  "year": 2018
+ },
+ {
+  "id": "science-04",
+  "text": "Photosynthesis converts sunlight, water and carbon dioxide into sugar and oxygen.",
+  "category": "science",
+  "year": 2017
+ },
+ {
+  "id": "science-05",
+  "text": "Quantum computers use qubits that can exist in a superposition of states.",
+  "category": "science",
+  "year": 2024
+ },
+ {
+  "id": "science-06",
+  "text": "Plate tectonics explains earthquakes, volcanoes and the slow drift of continents.",
+  "category": "science",
+  "year": 2016
+ },
+ {
+  "id": "science-07",
+  "text": "Vaccines train the immune system to recognise a virus before an infection happens.",
+  "category": "science",
+  "year": 2021
+ },
+ {
+  "id": "science-08",
+  "text": "The Higgs boson gives other particles their mass and was discovered at CERN.",
+  "category": "science",
+  "year": 2015
+ },
+ {
+  "id": "science-09",
+  "text": "Coral reefs are bleaching as ocean temperatures rise.",
+  "category": "science",
+  "year": 2023
+ },
+ {
+  "id": "science-10",
+  "text": "CRISPR lets scientists edit genes with remarkable precision.",
+  "category": "science",
+  "year": 2020
+ },
+ {
+  "id": "food-01",
+  "text": "Sourdough bread rises slowly thanks to wild yeast and lactic acid bacteria.",
+  "category": "food",
+  "year": 2020
+ },
+ {
+  "id": "food-02",
+  "text": "A slow-cooked tomato sauce needs garlic, fresh basil and good olive oil.",
+  "category": "food",
+  "year": 2019
+ },
+ {
+  "id": "food-03",
+  "text": "Japanese ramen broth simmers pork bones for many hours to become rich and creamy.",
+  "category": "food",
+  "year": 2022
+ },
+ {
+  "id": "food-04",
+  "text": "Dark chocolate contains more cocoa and less sugar than milk chocolate.",
+  "category": "food",
+  "year": 2018
+ },
+ {
+  "id": "food-05",
+  "text": "Indian biryani layers spiced rice with marinated meat and saffron.",
+  "category": "food",
+  "year": 2023
+ },
+ {
+  "id": "food-06",
+  "text": "Fresh pasta is made from flour and eggs, kneaded and rolled thin.",
+  "category": "food",
+  "year": 2017
+ },
+ {
+  "id": "food-07",
+  "text": "Kimchi is fermented cabbage seasoned with chili, garlic and ginger.",
+  "category": "food",
+  "year": 2021
+ },
+ {
+  "id": "food-08",
+  "text": "Espresso is brewed by forcing hot water through finely ground coffee beans.",
+  "category": "food",
+  "year": 2016
+ },
+ {
+  "id": "food-09",
+  "text": "A classic French omelette is cooked quickly over medium heat and stays soft inside.",
+  "category": "food",
+  "year": 2024
+ },
+ {
+  "id": "food-10",
+  "text": "Mango lassi blends ripe mango, yogurt and a pinch of cardamom.",
+  "category": "food",
+  "year": 2025
+ },
+ {
+  "id": "travel-01",
+  "text": "Kyoto has more than a thousand temples and beautiful autumn gardens.",
+  "category": "travel",
+  "year": 2019
+ },
+ {
+  "id": "travel-02",
+  "text": "The Swiss Alps offer scenic train journeys past glaciers and lakes.",
+  "category": "travel",
+  "year": 2022
+ },
+ {
+  "id": "travel-03",
+  "text": "Backpacking through Southeast Asia is affordable and full of street food.",
+  "category": "travel",
+  "year": 2018
+ },
+ {
+  "id": "travel-04",
+  "text": "Iceland's ring road circles waterfalls, volcanoes and black sand beaches.",
+  "category": "travel",
+  "year": 2021
+ },
+ {
+  "id": "travel-05",
+  "text": "Venice is a city of canals where boats replace cars.",
+  "category": "travel",
+  "year": 2017
+ },
+ {
+  "id": "travel-06",
+  "text": "Hiking the Inca Trail leads to the ancient ruins of Machu Picchu.",
+  "category": "travel",
+  "year": 2016
+ },
+ {
+  "id": "travel-07",
+  "text": "The northern lights are best seen in winter from Norway or Finland.",
+  "category": "travel",
+  "year": 2023
+ },
+ {
+  "id": "travel-08",
+  "text": "Rajasthan's desert forts and palaces tell stories of Indian royalty.",
+  "category": "travel",
+  "year": 2024
+ },
+ {
+  "id": "travel-09",
+  "text": "A road trip along California's Pacific Coast Highway passes redwood forests.",
+  "category": "travel",
+  "year": 2020
+ },
+ {
+  "id": "travel-10",
+  "text": "Cheap flights and rail passes make weekend trips across Europe easy.",
+  "category": "travel",
+  "year": 2025
+ },
+ {
+  "id": "sports-01",
+  "text": "Cricket test matches can last five days and still end in a draw.",
+  "category": "sports",
+  "year": 2019
+ },
+ {
+  "id": "sports-02",
+  "text": "Marathon runners train for months to complete 42 kilometres.",
+  "category": "sports",
+  "year": 2021
+ },
+ {
+  "id": "sports-03",
+  "text": "Football is the most watched sport in the world, especially during the World Cup.",
+  "category": "sports",
+  "year": 2022
+ },
+ {
+  "id": "sports-04",
+  "text": "Tennis players must master serve, volley and baseline rallies.",
+  "category": "sports",
+  "year": 2017
+ },
+ {
+  "id": "sports-05",
+  "text": "Formula One cars use aerodynamics to stay glued to the track at high speed.",
+  "category": "sports",
+  "year": 2023
+ },
+ {
+  "id": "sports-06",
+  "text": "Basketball rewards quick passing and accurate three-point shooting.",
+  "category": "sports",
+  "year": 2018
+ },
+ {
+  "id": "sports-07",
+  "text": "Swimming builds endurance while being gentle on the joints.",
+  "category": "sports",
+  "year": 2016
+ },
+ {
+  "id": "sports-08",
+  "text": "Chess became popular again thanks to online streaming.",
+  "category": "sports",
+  "year": 2020
+ },
+ {
+  "id": "sports-09",
+  "text": "Rock climbing combines strength, balance and problem solving.",
+  "category": "sports",
+  "year": 2024
+ },
+ {
+  "id": "sports-10",
+  "text": "The Olympic Games bring athletes from over two hundred nations together.",
+  "category": "sports",
+  "year": 2025
+ },
+ {
+  "id": "health-01",
+  "text": "Getting seven to nine hours of sleep improves memory and mood.",
+  "category": "health",
+  "year": 2020
+ },
+ {
+  "id": "health-02",
+  "text": "Regular exercise lowers the risk of heart disease and diabetes.",
+  "category": "health",
+  "year": 2018
+ },
+ {
+  "id": "health-03",
+  "text": "Drinking enough water helps the body regulate temperature.",
+  "category": "health",
+  "year": 2017
+ },
+ {
+  "id": "health-04",
+  "text": "Meditation can reduce stress and improve concentration.",
+  "category": "health",
+  "year": 2021
+ },
+ {
+  "id": "health-05",
+  "text": "A balanced diet includes vegetables, whole grains and lean protein.",
+  "category": "health",
+  "year": 2019
+ },
+ {
+  "id": "health-06",
+  "text": "Too much screen time before bed can disrupt sleep.",
+  "category": "health",
+  "year": 2022
+ },
+ {
+  "id": "health-07",
+  "text": "Walking ten thousand steps a day is a popular fitness goal.",
+  "category": "health",
+  "year": 2016
+ },
+ {
+  "id": "health-08",
+  "text": "Sunlight helps the body produce vitamin D.",
+  "category": "health",
+  "year": 2023
+ },
+ {
+  "id": "health-09",
+  "text": "Strength training keeps bones and muscles healthy with age.",
+  "category": "health",
+  "year": 2024
+ },
+ {
+  "id": "health-10",
+  "text": "Washing hands regularly prevents the spread of infections.",
+  "category": "health",
+  "year": 2025
+ }
+]

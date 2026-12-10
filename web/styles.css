@@ -126,3 +126,12 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); ou
 .table caption { text-align: left; font-weight: 600; padding: 14px 0 6px; caption-side: top; }
 .code { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 12px; font-family: var(--mono); font-size: 12.5px; overflow: auto; max-height: 420px; }
 .foot { text-align: center; color: var(--muted); font-size: 12px; padding: 24px; }
+@media (max-width: 600px) {
+  .search-row { flex-wrap: wrap; }
+  .search-row input[type=search] { flex-basis: 100%; }
+  .search-row .k { flex: 1; }
+  .filter-grid { grid-template-columns: 1fr; }
+  .topbar, .tabs { padding-left: 16px; padding-right: 16px; }
+  .result { grid-template-columns: 24px 1fr; }
+  .result .score { grid-column: 2; text-align: left; }
+}

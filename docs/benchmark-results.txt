@@ -1,0 +1,20 @@
+Quanta benchmark: 100000 vectors x 128 dims, 500 queries, k=10, metric=l2
+SIMD kernel: avx2+fma
+
+== HNSW (f32) ==  build 23.60s (4237 inserts/s), search-path RAM 79.5 MiB
+      ef   recall@k         QPS    p50 (ms)
+      16      0.798       29030       0.032
+      32      0.927       18328       0.051
+      64      0.988       11421       0.082
+     128      0.998        6999       0.138
+     256      0.998        4403       0.224
+
+== HNSW+PQ (64 B/vector) ==  build 38.39s (2605 inserts/s), search-path RAM 25.3 MiB
+      ef   recall@k         QPS    p50 (ms)
+      16      0.990        2311       0.403
+      32      0.990        2297       0.420
+      64      0.990        2070       0.483
+     128      0.997        1838       0.547
+     256      1.000        1523       0.597
+
+wrote docs/benchmark-results.json

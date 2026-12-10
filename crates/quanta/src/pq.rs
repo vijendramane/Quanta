@@ -3,8 +3,8 @@
 //! A `dim`-dimensional vector is split into `m` sub-vectors of `dsub = dim / m`
 //! dimensions. For every sub-space, k-means learns `ksub ≤ 256` centroids, so a
 //! sub-vector can be replaced by the one-byte index of its nearest centroid.
-//! A 384-dim `f32` vector (1536 bytes) becomes 96 bytes with `m = 96`: a 16x
-//! reduction.
+//! A 384-dim `f32` vector (1536 bytes) becomes 192 bytes with the default
+//! `m = 192` (8x smaller), or 96 bytes with `m = 96` (16x).
 //!
 //! At query time we pre-compute, for each sub-space, the distance from the
 //! query's sub-vector to all `ksub` centroids (the *distance table*). The
@@ -42,10 +42,11 @@ pub struct ProductQuantizer {
     centroids: Vec<f32>,
 }
 
-/// Choose a sensible number of sub-spaces for `dim`: prefers 4 dimensions per
-/// sub-space (16x compression with good recall), then 8, 2, 16, ...
+/// Choose a sensible number of sub-spaces for `dim`: prefers 2 dimensions per
+/// sub-space (8x compression, near-lossless ranking after re-ranking), then 4, 8, ...
+/// Use fewer sub-spaces (`pq.subspaces`) for 16x / 32x compression at lower recall.
 pub fn auto_subspaces(dim: usize) -> usize {
-    for dsub in [4, 8, 2, 16, 6, 3, 12, 32, 1] {
+    for dsub in [2, 4, 8, 3, 16, 6, 12, 32, 1] {
         if dim.is_multiple_of(dsub) {
             return dim / dsub;
         }
@@ -341,8 +342,9 @@ mod tests {
             let m = auto_subspaces(dim);
             assert_eq!(dim % m, 0, "dim {dim}");
         }
-        assert_eq!(auto_subspaces(384), 96);
-        assert_eq!(auto_subspaces(100), 25);
+        assert_eq!(auto_subspaces(384), 192);
+        assert_eq!(auto_subspaces(100), 50);
+        assert_eq!(auto_subspaces(99), 33);
         assert_eq!(auto_subspaces(7), 7);
     }
 

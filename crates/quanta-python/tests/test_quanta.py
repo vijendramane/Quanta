@@ -95,7 +95,7 @@ def test_batch_insert_pq_and_recall():
     assert len(db) == 6000
     assert db.pq_trained
     st = db.stats()
-    assert st["pq_code_bytes"] == 16 and st["compression_ratio"] == 16.0
+    assert st["pq_code_bytes"] == 32 and st["compression_ratio"] == 8.0
 
     queries = clustered(100, dim, seed=2)
     truth = db.search_batch(queries, k=10, exact=True, include_metadata=False)

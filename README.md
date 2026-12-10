@@ -1,0 +1,153 @@
+# Quanta
+
+**A tiny embedded vector database for edge devices — phones, Raspberry Pis and browsers.**
+
+Quanta stores embeddings and finds the most similar ones in well under a millisecond. It runs inside
+your application (like SQLite, there is no server), keeps its data in a single crash-safe file, and the
+same engine compiles to WebAssembly so it also runs fully client-side in a web page.
+
+![Quanta running in the browser](docs/screenshots/01-search.png)
+
+| | |
+|---|---|
+| **HNSW index** | Graph-based approximate nearest-neighbour search; recall matches the reference `hnswlib` implementation on identical data. |
+| **Product quantization** | Vectors compressed 8× by default (16×/32× optional). Search walks the graph on compact codes and re-ranks with full-precision vectors. |
+| **Disk-backed** | One `.qdb` file, memory-mapped: full vectors stay on disk until a query needs them. |
+| **Crash-safe** | Write-ahead log with checksums; a crash or power cut never corrupts the database or loses an acknowledged write. |
+| **Metadata filters** | MongoDB-style JSON filters (`{"year": {"$gte": 2020}}`) applied *during* search, never post-filtered down to zero results. |
+| **SIMD** | AVX2+FMA (x86), NEON (ARM: Raspberry Pi, phones, Apple Silicon) and WebAssembly SIMD128, chosen automatically. |
+| **Everywhere** | Rust crate, Python package (NumPy) and a JavaScript/WebAssembly module — all reading and writing the same file format. |
+
+## Quick start
+
+### Rust
+
+```rust
+use quanta::{Config, Database, Filter, Metric, SearchOptions};
+use serde_json::json;
+
+let mut db = Database::open("vectors.qdb", Some(Config::new(384, Metric::Cosine)))?;
+db.upsert("doc-1", &embedding, Some(json!({"lang": "en", "year": 2024})))?;
+
+let hits = db.search(&query, &SearchOptions::new(5)
+    .filter(Filter::parse(&json!({"year": {"$gte": 2020}}))?))?;
+for h in hits {
+    println!("{} {:.3} {:?}", h.id, h.distance, h.metadata);
+}
+db.close()?;
+```
+
+### Python
+
+```python
+import numpy as np, quanta
+
+with quanta.Database("vectors.qdb", dim=384) as db:          # created if missing
+    db.upsert_batch(ids, embeddings, [{"lang": "en"} for _ in ids])   # embeddings: (n, 384) array
+    for hit in db.search(query, k=5, filter={"lang": "en"}):
+        print(hit.id, hit.distance, hit.metadata)
+```
+
+### JavaScript (browser or Node)
+
+```js
+import init, { Quanta } from "./pkg/quanta_wasm.js";
+await init();
+
+const db = new Quanta({ dim: 384, metric: "cosine" });
+db.upsert("doc-1", embedding /* Float32Array */, { lang: "en" });
+const hits = db.search(query, 5, { filter: { lang: "en" } });
+const bytes = db.toBytes();   // save to IndexedDB, download as .qdb, ...
+```
+
+## Benchmarks
+
+100,000 clustered 128-dim vectors, 500 queries, k = 10, single thread, x86-64 (AVX2), recall measured
+against exact search. Reproduce with `cargo run --release --example bench -- --n 100000 --dim 128 --queries 500`.
+
+| index | ef | recall@10 | queries/s | p50 latency | RAM on the search path |
+|---|---:|---:|---:|---:|---:|
+| HNSW (f32 vectors) | 64 | 0.988 | 11,421 | 0.08 ms | 79.5 MiB |
+| HNSW (f32 vectors) | 128 (default) | 0.998 | 6,999 | 0.14 ms | 79.5 MiB |
+| **HNSW + PQ (8×, default)** | 64 | 0.990 | 2,070 | 0.48 ms | **25.3 MiB** |
+| **HNSW + PQ (8×, default)** | 128 (default) | 0.997 | 1,838 | 0.55 ms | **25.3 MiB** |
+
+With PQ the full vectors (48.8 MiB here) stay in the memory-mapped file; only the codes and the graph
+need RAM. On identical data, Quanta's HNSW reaches the same recall as `hnswlib` with the same settings
+(M = 16, ef_construction = 200): 0.921 / 0.984 / 0.999 at ef 32 / 64 / 128 for hnswlib, 0.920 / 0.984 /
+0.995 for Quanta. In the browser (Chromium, WebAssembly SIMD128), 20,000 128-dim vectors with PQ reach
+recall@10 = 1.000 at 0.13–0.26 ms per query (screenshot below).
+
+These are synthetic clustered vectors; real embedding sets behave similarly but always measure on your
+own data — `bench` reads standard `.fvecs` files (e.g. SIFT1M) via `--base` / `--query`.
+
+![Native benchmark](docs/screenshots/07-native-benchmark.png)
+
+## Demo
+
+```bash
+./scripts/build-wasm.sh      # needs: rustup target add wasm32-unknown-unknown
+                             #        cargo install wasm-bindgen-cli --version 0.2.130
+./scripts/serve.sh           # open http://localhost:8765
+```
+
+The demo indexes documents (a 60-document sample, or your own JSON/CSV/TXT file), searches them with
+filters, benchmarks recall and latency on your device, and saves/loads databases to browser storage or
+`.qdb` files — including files written by the Rust or Python library.
+
+| Filtered search | Live benchmark | Storage |
+|---|---|---|
+| ![](docs/screenshots/02-filtered-search.png) | ![](docs/screenshots/03-benchmark.png) | ![](docs/screenshots/04-storage.png) |
+
+## Documentation
+
+**[docs/GUIDE.md](docs/GUIDE.md)** is the complete guide: concepts, installation, the Rust / Python /
+JavaScript APIs, filters, every configuration option, tuning, durability, deploying to a Raspberry Pi
+or phone, benchmarking, and troubleshooting.
+
+## Project layout
+
+```
+crates/quanta/          core library (Rust)
+  src/distance.rs         metrics + SIMD kernels (AVX2, NEON, WASM SIMD128, scalar)
+  src/hnsw.rs             HNSW graph
+  src/pq.rs               product quantization (k-means++, ADC tables)
+  src/filter.rs           metadata filter language
+  src/storage/            file format, write-ahead log, memory-mapped vectors
+  src/database.rs         the Database API
+  src/embed.rs            built-in hashing text embedder
+  examples/               quickstart, bench
+  tests/                  integration + property-based tests
+crates/quanta-wasm/     WebAssembly bindings (+ Node tests)
+crates/quanta-python/   Python bindings (PyO3 + NumPy, + pytest suite)
+web/                    browser demo
+scripts/                build, serve, test-all, end-to-end browser test
+docs/                   guide, screenshots, benchmark results
+```
+
+## Building and testing
+
+```bash
+cargo test --release                 # core library: unit, integration, property and doc tests
+./scripts/test-all.sh                # everything: Rust, clippy, WebAssembly, Python, browser
+```
+
+## Status and limitations
+
+Quanta 0.1 is a complete, tested v1. Things to know:
+
+* **One writer at a time.** A database file is locked by the process that opens it. Reads are
+  thread-safe (`&self`); wrap the database in a `RwLock` to share it between threads (the Python
+  binding does this for you).
+* **Inserts are single-threaded** (~2,500–4,000 per second at 128 dims on one core). Batch search is parallel.
+* **Deletes are tombstones** until `compact()` rebuilds the index.
+* **The built-in text embedder is lexical** (shared words and word parts). It exists for offline demos.
+  For semantic search, insert vectors from a neural embedding model.
+* **Not yet published** to crates.io, PyPI or npm; build from source as described in the guide.
+  The Python distribution name is `quanta-vectordb`; check name availability before publishing.
+* The CI workflow tests Linux (x86 and ARM64), macOS and Windows. Local development used Linux x86-64;
+  the ARM build was compile-checked locally and runs on real ARM hardware in CI.
+
+## License
+
+Dual-licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your option.

@@ -65,8 +65,9 @@ pub struct PqConfig {
     /// compact PQ codes and re-ranks the best candidates with full vectors.
     pub enabled: bool,
     /// Number of sub-spaces (bytes per compressed vector). Must divide `dim`.
-    /// `None` picks one automatically (4 dimensions per sub-space when possible,
-    /// i.e. 16x smaller than `f32` vectors).
+    /// `None` picks one automatically: 2 dimensions per sub-space when possible,
+    /// i.e. 8x smaller than `f32` vectors with near-exact ranking. Use `dim / 4`
+    /// (16x) or `dim / 8` (32x) to save more memory at some cost in recall.
     pub subspaces: Option<usize>,
     /// Centroids per sub-space, 2..=256.
     pub centroids: usize,
@@ -226,7 +227,7 @@ mod tests {
         let c = Config::from_json(r#"{"dim": 384}"#).unwrap();
         assert_eq!(c.metric, Metric::Cosine);
         assert_eq!(c.hnsw.m, 16);
-        assert_eq!(c.pq_subspaces(), 96);
+        assert_eq!(c.pq_subspaces(), 192);
     }
 
     #[test]

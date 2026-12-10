@@ -104,6 +104,8 @@ try {
   step("mobile layout");
   await page.setViewportSize({ width: 400, height: 860 });
   await page.click('.tab[data-tab="search"]');
+  await page.locator("#results .result").first().scrollIntoViewIfNeeded();
+  await page.evaluate(() => window.scrollTo(0, document.querySelector("#search-form").getBoundingClientRect().top + window.scrollY - 16));
   await page.screenshot({ path: `${shots}/05-mobile.png`, fullPage: false });
 
   assert.deepEqual(problems, [], "no console or page errors");

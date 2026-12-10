@@ -11,6 +11,7 @@
 //!   --ef <list>         comma-separated ef values         (default 16,32,64,128,256)
 //!   --base <file>       .fvecs file to index (e.g. SIFT sift_base.fvecs)
 //!   --query <file>      .fvecs file with queries          (e.g. sift_query.fvecs)
+//!   --pq-subspaces <M>  PQ bytes per vector (must divide dim; default dim/4)
 //!   --json <file>       also write results as JSON
 //! ```
 //!
@@ -33,6 +34,7 @@ struct Args {
     base: Option<String>,
     query: Option<String>,
     json: Option<String>,
+    pq_subspaces: Option<usize>,
 }
 
 fn parse_args() -> Args {
@@ -46,6 +48,7 @@ fn parse_args() -> Args {
         base: None,
         query: None,
         json: None,
+        pq_subspaces: None,
     };
     let argv: Vec<String> = std::env::args().skip(1).collect();
     let mut i = 0;
@@ -70,6 +73,7 @@ fn parse_args() -> Args {
             "--base" => a.base = Some(val()),
             "--query" => a.query = Some(val()),
             "--json" => a.json = Some(val()),
+            "--pq-subspaces" => a.pq_subspaces = Some(val().parse().expect("--pq-subspaces")),
             "--help" | "-h" => {
                 println!("see the doc comment at the top of examples/bench.rs");
                 std::process::exit(0);
@@ -102,16 +106,17 @@ fn read_fvecs(path: &str, limit: usize) -> (usize, Vec<Vec<f32>>) {
 }
 
 fn synthetic(n: usize, dim: usize, seed: u64) -> Vec<Vec<f32>> {
-    // Clustered data: 100 centres, points spread around them with varying spread.
-    let mut rng = Rng::new(seed);
+    // Clustered data: 100 centres (fixed, shared by base and query sets), points
+    // spread around them with varying spread. `seed` only changes the points.
     let clusters = 100;
-    let centers: Vec<Vec<f32>> = (0..clusters)
-        .map(|_| (0..dim).map(|_| rng.gaussian()).collect())
-        .collect();
     let mut centre_rng = Rng::new(99);
+    let centers: Vec<Vec<f32>> = (0..clusters)
+        .map(|_| (0..dim).map(|_| centre_rng.gaussian()).collect())
+        .collect();
     let spreads: Vec<f32> = (0..clusters)
         .map(|_| 0.2 + centre_rng.next_f64() as f32 * 0.4)
         .collect();
+    let mut rng = Rng::new(seed);
     (0..n)
         .map(|_| {
             let c = rng.below(clusters);
@@ -163,6 +168,7 @@ fn main() {
     for pq in [false, true] {
         let mut cfg = Config::new(dim, args.metric);
         cfg.pq.enabled = pq;
+        cfg.pq.subspaces = args.pq_subspaces;
         cfg.pq.train_after = n.clamp(2, 5_000);
         cfg.search.exact_threshold = 0;
         let mut db = Database::in_memory(cfg).expect("config");

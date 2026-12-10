@@ -4,12 +4,15 @@ use quanta::rng::Rng;
 use quanta::{Config, Database, Error, Filter, Metric, SearchOptions};
 use serde_json::json;
 
+/// Clustered data. The cluster centres are fixed, so sets generated with
+/// different seeds (e.g. data and queries) come from the same distribution.
 fn clustered(n: usize, dim: usize, seed: u64) -> Vec<Vec<f32>> {
-    let mut rng = Rng::new(seed);
     let clusters = 32;
+    let mut centre_rng = Rng::new(1234);
     let centers: Vec<Vec<f32>> = (0..clusters)
-        .map(|_| (0..dim).map(|_| rng.gaussian()).collect())
+        .map(|_| (0..dim).map(|_| centre_rng.gaussian()).collect())
         .collect();
+    let mut rng = Rng::new(seed);
     (0..n)
         .map(|_| {
             let c = &centers[rng.below(clusters)];
@@ -126,7 +129,7 @@ fn metrics_rank_correctly() {
         }
         let queries = clustered(50, 32, 8);
         let r = recall(&db, &data, &queries, 10, &SearchOptions::new(10));
-        assert!(r > 0.9, "{metric:?} recall {r}");
+        assert!(r > 0.95, "{metric:?} recall {r}");
     }
 }
 
@@ -145,14 +148,14 @@ fn product_quantization_trains_and_keeps_recall() {
     }
     assert!(db.is_pq_trained());
     let stats = db.stats();
-    assert_eq!(stats.pq_code_bytes, 16);
-    assert_eq!(stats.compression_ratio, 16.0);
+    assert_eq!(stats.pq_code_bytes, 32);
+    assert_eq!(stats.compression_ratio, 8.0);
 
     let queries = clustered(100, dim, 2);
     let r = recall(&db, &data, &queries, 10, &SearchOptions::new(10));
-    assert!(r > 0.85, "PQ + rerank recall at default ef {r}");
+    assert!(r > 0.9, "PQ + rerank recall at default ef {r}");
     let r = recall(&db, &data, &queries, 10, &SearchOptions::new(10).ef(400));
-    assert!(r > 0.95, "PQ + rerank recall at ef=400 {r}");
+    assert!(r > 0.97, "PQ + rerank recall at ef=400 {r}");
 }
 
 #[test]

@@ -104,7 +104,7 @@ fn input_validation() {
     ));
     assert!(matches!(
         db.upsert("", &[1.0, 0.0, 0.0], None),
-        Err(Error::InvalidVector(_))
+        Err(Error::InvalidId(_))
     ));
     assert!(matches!(
         db.upsert("x", &[1.0, 0.0, 0.0], Some(json!([1, 2]))),

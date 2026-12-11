@@ -94,3 +94,4 @@ jobs:
           python -m pip install numpy pytest
           python -m pip install --no-index --find-links dist quanta-vectordb
           python -m pytest -v tests
+          python ../../scripts/scenarios.py "$RUNNER_TEMP/scenarios"

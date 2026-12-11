@@ -13,6 +13,8 @@ pub enum Error {
     InvalidConfig(String),
     /// A vector has the wrong length or contains NaN / infinity / only zeros (cosine).
     InvalidVector(String),
+    /// A record id is empty or too long.
+    InvalidId(String),
     /// A metadata filter could not be parsed.
     InvalidFilter(String),
     /// Metadata is not valid JSON or is not a JSON object.
@@ -38,6 +40,7 @@ impl fmt::Display for Error {
         match self {
             Error::InvalidConfig(m) => write!(f, "invalid configuration: {m}"),
             Error::InvalidVector(m) => write!(f, "invalid vector: {m}"),
+            Error::InvalidId(m) => write!(f, "invalid id: {m}"),
             Error::InvalidFilter(m) => write!(f, "invalid filter: {m}"),
             Error::InvalidMetadata(m) => write!(f, "invalid metadata: {m}"),
             Error::DuplicateId(id) => write!(f, "id already exists: {id:?}"),

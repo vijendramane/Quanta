@@ -42,6 +42,7 @@ fn to_py_err(e: Error) -> PyErr {
     match e {
         Error::InvalidConfig(_)
         | Error::InvalidVector(_)
+        | Error::InvalidId(_)
         | Error::InvalidFilter(_)
         | Error::InvalidMetadata(_)
         | Error::ConfigMismatch(_) => PyValueError::new_err(e.to_string()),

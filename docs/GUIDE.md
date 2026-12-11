@@ -167,7 +167,7 @@ Other entry points:
 | `quanta::HashEmbedder::new(dim).embed(text)` | built-in lexical text embedder (see 6.3) |
 
 All methods return `quanta::Result<T>`; `quanta::Error` distinguishes invalid input
-(`InvalidVector`, `InvalidMetadata`, `InvalidFilter`, `InvalidConfig`), `DuplicateId`, `Corrupted`,
+(`InvalidVector`, `InvalidId`, `InvalidMetadata`, `InvalidFilter`, `InvalidConfig`), `DuplicateId`, `Corrupted`,
 `UnsupportedVersion`, `ConfigMismatch`, `Locked` and `Io`.
 
 **Threads.** `search`, `get` etc. take `&self` and are safe to call from many threads at once. Writes
@@ -530,6 +530,7 @@ queries per second, median latency, build time and the RAM used on the search pa
 | WebAssembly (Node) | `node --test crates/quanta-wasm/tests/wasm.test.mjs` | JS API, errors, SIMD128, recall, byte format, native-file compatibility |
 | Python | `cd crates/quanta-python && maturin develop --release && pytest` | Python API, numpy inputs, persistence, locking, corruption, threads |
 | Browser end-to-end | `node scripts/e2e-web.mjs` (with the demo served) | the demo in Chromium: search, filters, benchmark, IndexedDB, opening native files, mobile layout |
+| Real-world scenarios | `python scripts/scenarios.py WORKDIR` (with `quanta` installed) | kill -9 during writes, cross-process locking, corruption, accuracy vs NumPy brute force for every metric with and without PQ and filters, every filter operator, update/delete/compact/reopen, bad input, concurrent threads |
 | Everything | `./scripts/test-all.sh` | all of the above |
 
 The GitHub Actions workflow (`.github/workflows/ci.yml`) runs these on Linux x86-64, Linux ARM64,

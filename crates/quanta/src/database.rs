@@ -874,10 +874,10 @@ impl Database {
 
     fn validate_id(&self, id: &str) -> Result<()> {
         if id.is_empty() {
-            return Err(Error::InvalidVector("id must not be empty".into()));
+            return Err(Error::InvalidId("id must not be empty".into()));
         }
         if id.len() > MAX_ID_LEN {
-            return Err(Error::InvalidVector(format!(
+            return Err(Error::InvalidId(format!(
                 "id longer than {MAX_ID_LEN} bytes"
             )));
         }

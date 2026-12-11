@@ -24,6 +24,7 @@ if [ -z "${VIRTUAL_ENV:-}" ]; then
 fi
 python -m pip install -q maturin numpy pytest
 (cd crates/quanta-python && maturin develop --release -q && python -m pytest -q tests)
+python scripts/scenarios.py "$tmp/scenarios"
 
 echo "== Browser"
 if node -e "require('playwright')" 2>/dev/null; then

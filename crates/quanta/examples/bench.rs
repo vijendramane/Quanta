@@ -95,10 +95,8 @@ fn read_fvecs(path: &str, limit: usize) -> (usize, Vec<Vec<f32>>) {
         let d = i32::from_le_bytes(bytes[pos..pos + 4].try_into().unwrap()) as usize;
         dim = d;
         pos += 4;
-        let row: Vec<f32> = bytes[pos..pos + d * 4]
-            .chunks_exact(4)
-            .map(|c| f32::from_le_bytes(c.try_into().unwrap()))
-            .collect();
+        let (chunks, _) = bytes[pos..pos + d * 4].as_chunks::<4>();
+        let row: Vec<f32> = chunks.iter().map(|c| f32::from_le_bytes(*c)).collect();
         pos += d * 4;
         out.push(row);
     }

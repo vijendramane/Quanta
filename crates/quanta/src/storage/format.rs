@@ -220,10 +220,8 @@ pub(crate) fn decode_vectors(bytes: &[u8], header: &Header, verify: bool) -> Res
     if verify && crc32fast::hash(bytes) != header.vec_crc {
         return Err(Error::Corrupted("vector checksum mismatch".into()));
     }
-    let data: Vec<f32> = bytes
-        .chunks_exact(4)
-        .map(|c| f32::from_le_bytes(c.try_into().expect("4 bytes")))
-        .collect();
+    let (chunks, _) = bytes.as_chunks::<4>();
+    let data: Vec<f32> = chunks.iter().map(|c| f32::from_le_bytes(*c)).collect();
     Ok(VectorStore::from_vec(header.dim as usize, data))
 }
 

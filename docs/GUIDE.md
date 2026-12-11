@@ -533,7 +533,7 @@ queries per second, median latency, build time and the RAM used on the search pa
 | Everything | `./scripts/test-all.sh` | all of the above |
 
 The GitHub Actions workflow (`.github/workflows/ci.yml`) runs these on Linux x86-64, Linux ARM64,
-macOS and Windows, and Python 3.9 and 3.13.
+macOS and Windows, and Python 3.10 and 3.13 (the wheel itself targets Python 3.9+).
 
 ---
 

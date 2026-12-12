@@ -156,3 +156,5 @@ Quanta 0.1 is a complete, tested v1. Things to know:
 ## License
 
 Dual-licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your option.
+
+**Made by [Vijendra Mane](https://github.com/vijendramane)**

@@ -1,0 +1,32 @@
+<!--
+title: Security
+description: How Quanta protects accounts, keys and data.
+-->
+<article class="legal prose">
+  <h1>Security</h1>
+  <p class="lead">Quanta is designed so a leaked app key can't change your data, and so your users' searches never leave their devices.</p>
+  <h2>Keys</h2>
+  <ul>
+    <li><b>Two kinds of key.</b> Secret keys (servers) can write; publishable keys (apps) can only read and sync.</li>
+    <li>Publishable keys can be limited to specific collections and website origins. Secret keys are refused when sent from a browser.</li>
+    <li>Keys are stored only as SHA-256 hashes and shown once, when created. They can be revoked instantly.</li>
+    <li>Every key has a per-minute rate limit.</li>
+  </ul>
+  <h2>Accounts</h2>
+  <ul>
+    <li>Passwords are hashed with Argon2id. Sign-in attempts are rate-limited per IP address.</li>
+    <li>Sessions use an HttpOnly, SameSite cookie (Secure over HTTPS). Only a hash of the session token is stored.</li>
+    <li>The console API requires a custom header, which blocks cross-site request forgery.</li>
+    <li>Google and GitHub sign-in use OAuth with PKCE and accept only verified email addresses.</li>
+    <li>Password reset and verification links work once and expire (1 hour and 48 hours).</li>
+  </ul>
+  <h2>Data</h2>
+  <ul>
+    <li>HTTPS everywhere, with HSTS. A strict Content-Security-Policy on the console.</li>
+    <li>Each collection is a separate file with a write-ahead log and fsync on every write, so acknowledged writes survive crashes and power loss.</li>
+    <li>Changes to keys, collections and accounts are recorded in a per-project audit log.</li>
+    <li>Self-hosting keeps all data on your own infrastructure.</li>
+  </ul>
+  <h2>Reporting a vulnerability</h2>
+  <p>Please report security issues privately: {{contactLine}}. Don't open a public issue. We'll acknowledge reports within three working days.</p>
+</article>

@@ -1,0 +1,12 @@
+{
+  "name": "Quanta",
+  "tagline": "Semantic search that runs on your users' devices",
+  "siteUrl": "https://vijendramane.github.io/Quanta",
+  "base": "/Quanta/",
+  "consoleUrl": "https://console.quanta.example",
+  "apiUrl": "https://api.quanta.example",
+  "githubUrl": "https://github.com/vijendramane/Quanta",
+  "contactEmail": "",
+  "company": "Quanta",
+  "legalUpdated": "2026-12-14"
+}

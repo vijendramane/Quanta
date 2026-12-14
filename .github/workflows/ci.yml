@@ -68,6 +68,51 @@ jobs:
           name: browser-screenshots
           path: e2e-screenshots
 
+  apps:
+    name: SDK, console and website
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install wasm-bindgen-cli
+        run: cargo install wasm-bindgen-cli --version 0.2.130 --locked
+      - name: Build WebAssembly
+        run: ./scripts/build-wasm.sh
+      - name: Build server
+        run: cargo build -p quanta-server
+      - name: Install Playwright
+        run: |
+          npm install -g playwright
+          npx playwright install --with-deps chromium
+          echo "NODE_PATH=$(npm root -g)" >> "$GITHUB_ENV"
+      - name: JavaScript SDK
+        working-directory: packages/sdk-js
+        run: |
+          npm ci --no-audit --no-fund
+          npm test
+      - name: Console
+        working-directory: apps/console
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          SCREENSHOTS=1 npm run test:e2e
+      - name: Website
+        working-directory: apps/website
+        run: |
+          npm ci --no-audit --no-fund
+          SCREENSHOTS=1 npm test
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: app-screenshots
+          path: docs/screenshots
+
   python:
     name: Python ${{ matrix.python }} (${{ matrix.os }})
     strategy:

@@ -1,6 +1,14 @@
-# Builds the WebAssembly package and publishes the browser demo (web/) to GitHub Pages.
+# Builds the product website (apps/website: pages, docs, live demo, engine lab) and publishes it to
+# GitHub Pages.
+#
 # One-time setup: repository Settings -> Pages -> Source: "GitHub Actions".
-name: Deploy demo to GitHub Pages
+# Optional repository variables (Settings -> Secrets and variables -> Actions -> Variables):
+#   SITE_URL       public URL of the site     (default https://<owner>.github.io/<repo>)
+#   SITE_BASE      path the site is served at (default /<repo>/; "/" for a custom domain)
+#   CONSOLE_URL    your Quanta Cloud console  (e.g. https://quanta.example.com)
+#   API_URL        your Quanta Cloud API      (usually the same as CONSOLE_URL)
+#   CONTACT_EMAIL  shown on pricing, legal and security pages
+name: Website
 
 on:
   push:
@@ -25,14 +33,30 @@ jobs:
         with:
           targets: wasm32-unknown-unknown
       - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
       - name: Install wasm-bindgen-cli
         run: cargo install wasm-bindgen-cli --version 0.2.130 --locked
       - name: Build WebAssembly
         run: ./scripts/build-wasm.sh
+      - name: Build website
+        working-directory: apps/website
+        env:
+          SITE_URL: ${{ vars.SITE_URL || format('https://{0}.github.io/{1}', github.repository_owner, github.event.repository.name) }}
+          SITE_BASE: ${{ vars.SITE_BASE || format('/{0}/', github.event.repository.name) }}
+          CONSOLE_URL: ${{ vars.CONSOLE_URL }}
+          API_URL: ${{ vars.API_URL }}
+          CONTACT_EMAIL: ${{ vars.CONTACT_EMAIL }}
+        run: |
+          npm ci --no-audit --no-fund
+          # Empty variables fall back to site.config.json.
+          for v in CONSOLE_URL API_URL CONTACT_EMAIL; do [ -n "${!v}" ] || unset $v; done
+          node build.mjs
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: web
+          path: apps/website/dist
   deploy:
     needs: build
     runs-on: ubuntu-latest

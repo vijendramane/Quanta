@@ -1,0 +1,167 @@
+<!--
+title: Quanta
+description: Quanta is a vector database for apps. Sync your products, articles or documents to every user's device and search them by meaning in milliseconds, even offline.
+-->
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <span class="pill"><b>Beta</b> Free while in beta · open source</span>
+      <h1>Search that works <span class="grad">inside your app</span>, even offline.</h1>
+      <p class="lead">Quanta syncs your catalogue, help articles or documents to every user's phone and browser. Search runs on the device in a few milliseconds: no spinner, no signal needed, and the user's query never leaves the device.</p>
+      <div class="hero-cta">
+        <a class="btn primary lg" href="{{signupUrl}}">Start free</a>
+        <a class="btn lg" href="{{base}}demo.html">Try the live demo →</a>
+      </div>
+      <div class="trust"><span>Works offline</span><span>Web, Android &amp; iOS</span><span>No credit card</span></div>
+    </div>
+    <div style="position: relative">
+      <div class="phone" aria-label="Example: a shopping app searching offline">
+        <div class="phone-screen">
+          <div class="phone-bar"><span>9:41</span><span>✈︎ Airplane mode</span></div>
+          <div class="phone-app">
+            <b style="font-size:18px">Trailgear</b>
+            <div class="phone-search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4f46e5" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg> boots for wet hikes</div>
+            <div class="phone-status">● Offline · 4,812 products on this phone · 0.9 ms</div>
+            <div class="phone-item"><span class="phone-thumb" style="background:#6d63ff"></span><div><b>Trailblazer Hiking Boots</b><span>Waterproof · ankle support</span></div><span class="price">$129</span></div>
+            <div class="phone-item"><span class="phone-thumb" style="background:#22b8a0"></span><div><b>Rain Boots</b><span>Waterproof rubber</span></div><span class="price">$49</span></div>
+            <div class="phone-item"><span class="phone-thumb" style="background:#f0a540"></span><div><b>Merino Hiking Socks</b><span>Stay dry, no odor</span></div><span class="price">$19</span></div>
+            <div class="phone-item"><span class="phone-thumb" style="background:#e2557a"></span><div><b>Packable Rain Jacket</b><span>Waterproof shell</span></div><span class="price">$99</span></div>
+            <div class="phone-item"><span class="phone-thumb" style="background:#3b82f6"></span><div><b>Trekking Poles</b><span>Collapsible</span></div><span class="price">$59</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="float-chip" style="bottom: 36px; left: -40px"><span>⚡</span><div>0.9 ms<small>search on the phone</small></div></div>
+      <div class="float-chip" style="bottom: 80px; right: -6px"><span>↻</span><div>+12 changes<small>synced in the background</small></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="alt" id="how">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="eyebrow">How it works</p>
+      <h2>Your backend writes. Every device searches.</h2>
+      <p>You keep one master copy in Quanta Cloud. Each app keeps a compact, always-current copy and searches it locally.</p>
+    </div>
+    <div class="flow">
+      <div class="card">
+        <span class="tag" style="background:var(--warn-soft);color:var(--warn)">secret key</span>
+        <h3>1. Your server sends data</h3>
+        <p>Products, articles, listings, documents: send text and metadata through the API or import a CSV in the console. Quanta turns the text into vectors.</p>
+      </div>
+      <div class="flow-arrow" aria-hidden="true">→</div>
+      <div class="card">
+        <span class="tag" style="background:var(--accent-soft);color:var(--accent-text)">Quanta Cloud</span>
+        <h3>2. Quanta versions it</h3>
+        <p>Each collection is indexed (HNSW) and compressed (product quantization). Every change gets a sequence number, so devices fetch only what's new.</p>
+      </div>
+      <div class="flow-arrow" aria-hidden="true">→</div>
+      <div class="card">
+        <span class="tag" style="background:var(--good-soft);color:var(--good)">publishable key</span>
+        <h3>3. Apps search on the device</h3>
+        <p>The SDK downloads the collection once, keeps it updated in the background, and answers searches in a few milliseconds, with or without a connection.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="product">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="eyebrow">Why Quanta</p>
+      <h2>Everything a product team needs for search</h2>
+    </div>
+    <div class="grid g3">
+      <div class="card"><div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></div><h3>Instant results</h3><p>Searches run on the device, so results appear while the user types. No round trip, no loading spinners.</p></div>
+      <div class="card"><div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 2l20 20"/><path d="M8.5 16.5a5 5 0 0 1 7 0"/><path d="M5 12.5a10 10 0 0 1 5.2-2.8"/><path d="M19 12.5a10 10 0 0 0-2-1.6"/><circle cx="12" cy="20" r="1"/></svg></div><h3>Works offline</h3><p>On a plane, in a basement, in a store with bad signal: search still works. Changes catch up when the connection returns.</p></div>
+      <div class="card"><div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/></svg></div><h3>Private by design</h3><p>What users type stays on their device. That is good for trust and simplifies privacy compliance.</p></div>
+      <div class="card"><div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/><path d="M8 11h6"/></svg></div><h3>Search by meaning</h3><p>Vector search finds “boots for wet hikes” even when the product says “waterproof hiking boots”. Combine it with filters on price, stock or category.</p></div>
+      <div class="card"><div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg></div><h3>Automatic sync</h3><p>Change a price on your server and every app has it within a minute. Only the changes are downloaded, so it's light on data plans.</p></div>
+      <div class="card"><div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18"/><path d="M9 21V9"/></svg></div><h3>A real console</h3><p>Import CSV or JSON, test searches, manage keys, and watch usage, all from one dashboard.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrap">
+    <div class="stats">
+      <div><div class="num">1–5 ms</div><div class="label">per search with 10,000 records, measured in the browser demo</div></div>
+      <div><div class="num">8–32×</div><div class="label">smaller vectors with product quantization</div></div>
+      <div><div class="num">0</div><div class="label">network calls per search</div></div>
+      <div><div class="num">1 SDK</div><div class="label">for web, PWA and hybrid mobile apps</div></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap grid g2" style="align-items:center; gap:48px">
+    <div>
+      <p class="eyebrow">For developers</p>
+      <h2 style="font-size:clamp(28px,4vw,38px)">Ten lines in your app. Two in your backend.</h2>
+      <p class="muted" style="margin-top:14px; font-size:18px">Install <code>quanta-sdk</code> and sync a collection with a publishable key. Your server writes with a secret key, or uses plain REST from any language.</p>
+      <div class="hero-cta"><a class="btn primary" href="{{base}}docs/quickstart.html">Read the quickstart</a><a class="btn" href="{{base}}docs/rest-api.html">REST API</a></div>
+    </div>
+    <div data-tabs>
+      <div class="code-tabs" role="tablist">
+        <button data-tab="app" role="tab">In your app</button>
+        <button data-tab="server" role="tab">On your server</button>
+        <button data-tab="curl" role="tab">cURL</button>
+      </div>
+      <pre class="code" data-panel="app"><code><span class="tok-k">import</span> { Quanta } <span class="tok-k">from</span> <span class="tok-s">"quanta-sdk"</span>;
+
+<span class="tok-k">const</span> quanta = <span class="tok-k">new</span> Quanta({
+  apiKey: <span class="tok-s">"qk_public_…"</span>,
+  baseUrl: <span class="tok-s">"{{apiUrl}}"</span>,
+});
+
+<span class="tok-c">// First launch downloads; later launches open instantly.</span>
+<span class="tok-k">const</span> products = <span class="tok-k">await</span> quanta.sync(<span class="tok-s">"products"</span>);
+
+<span class="tok-k">const</span> { results } = <span class="tok-k">await</span> products.search({
+  text: <span class="tok-s">"boots for wet hikes"</span>,
+  filter: { in_stock: <span class="tok-k">true</span>, price: { $lte: <span class="tok-s">150</span> } },
+});</code></pre>
+      <pre class="code" data-panel="server" hidden><code><span class="tok-k">const</span> quanta = <span class="tok-k">new</span> Quanta({
+  apiKey: process.env.QUANTA_SECRET_KEY,
+  baseUrl: <span class="tok-s">"{{apiUrl}}"</span>,
+});
+
+<span class="tok-k">await</span> quanta.collection(<span class="tok-s">"products"</span>).upsert([
+  { id: <span class="tok-s">"sku-1"</span>, text: <span class="tok-s">"Waterproof hiking boots"</span>,
+    metadata: { price: <span class="tok-s">129</span>, in_stock: <span class="tok-k">true</span> } },
+]);
+<span class="tok-c">// Every app picks this up at its next sync.</span></code></pre>
+      <pre class="code" data-panel="curl" hidden><code>curl {{apiUrl}}/v1/collections/products/search \
+  -H <span class="tok-s">"Authorization: Bearer qk_public_…"</span> \
+  -H <span class="tok-s">"Content-Type: application/json"</span> \
+  -d <span class="tok-s">'{"text": "boots for wet hikes", "k": 5}'</span></code></pre>
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="eyebrow">Built for</p>
+      <h2>Apps where search makes or breaks the experience</h2>
+    </div>
+    <div class="grid g3">
+      <a class="card" href="{{base}}use-cases.html#shopping" style="color:inherit"><h3>🛍️ Shopping apps</h3><p>Product search that understands shoppers, keeps working in stores with poor signal, and respects stock and price filters.</p></a>
+      <a class="card" href="{{base}}use-cases.html#support" style="color:inherit"><h3>💬 Help &amp; support</h3><p>Answers from your help center as the customer types, in your app or website, before they open a ticket.</p></a>
+      <a class="card" href="{{base}}use-cases.html#field" style="color:inherit"><h3>🧰 Field &amp; offline teams</h3><p>Manuals, parts catalogues and procedures searchable on site, with no connection required.</p></a>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="cta-band">
+      <h2>Give your users search that never waits.</h2>
+      <p>Create a project, import a CSV, and search it from your app in about ten minutes.</p>
+      <div class="hero-cta" style="justify-content:center">
+        <a class="btn primary lg" href="{{signupUrl}}">Start free</a>
+        <a class="btn ghost lg" href="{{base}}docs/">Read the docs</a>
+      </div>
+    </div>
+  </div>
+</section>

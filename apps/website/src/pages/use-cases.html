@@ -1,0 +1,95 @@
+<!--
+title: Use cases
+description: How shopping apps, help centers and field teams use Quanta for fast, offline, private search.
+-->
+<section class="hero" style="padding-bottom:24px">
+  <div class="wrap" style="max-width:820px;text-align:center">
+    <p class="eyebrow">Use cases</p>
+    <h1 style="font-size:clamp(34px,5vw,52px)">Search where your users are, with or without a signal</h1>
+    <p class="lead" style="margin:18px auto 0">Quanta fits any app that has a few thousand to a few million things people need to find quickly.</p>
+  </div>
+</section>
+<section style="padding-top:24px">
+  <div class="wrap">
+    <div class="case" id="shopping">
+      <div>
+        <p class="eyebrow">Shopping &amp; marketplaces</p>
+        <h3>Shoppers find the right product on the first try</h3>
+        <p>Shoppers describe what they want in their own words. Quanta matches meaning, not just exact words, and filters on what matters: in stock, under a price, in a size.</p>
+        <ul>
+          <li>Results update with every keystroke, because search runs on the phone</li>
+          <li>Works in stores and malls with poor reception</li>
+          <li>Price and stock changes reach every app within a minute</li>
+          <li>Searches on devices don't add to your server bill</li>
+        </ul>
+      </div>
+      <div class="card">
+        <p class="eyebrow" style="margin-bottom:6px">Typical setup</p>
+        <dl class="kv" style="font-size:15px">
+          <dt>Collection</dt><dd>products</dd>
+          <dt>Text</dt><dd>name + description</dd>
+          <dt>Filters</dt><dd>category, price, in_stock, size</dd>
+          <dt>Updates</dt><dd>backend on every price/stock change</dd>
+          <dt>Apps</dt><dd>Android, iOS, web shop</dd>
+        </dl>
+        <pre class="code" style="margin-top:16px"><code>products.search({
+  text: "comfortable shoes for standing all day",
+  filter: { in_stock: true, price: { $lte: 120 } },
+});</code></pre>
+      </div>
+    </div>
+    <div class="case" id="support">
+      <div>
+        <p class="eyebrow">Customer support</p>
+        <h3>Answers appear before the ticket is written</h3>
+        <p>Put your help center in a collection. As customers type their question in the app's help screen or the contact form, the best articles show up, even on a weak connection.</p>
+        <ul>
+          <li>Fewer “where is my order” tickets</li>
+          <li>Same results in the app and on the website</li>
+          <li>Publish an article and every app has it at the next sync</li>
+          <li>Filter by language, product or customer tier</li>
+        </ul>
+      </div>
+      <div class="card">
+        <p class="eyebrow" style="margin-bottom:6px">Typical setup</p>
+        <dl class="kv" style="font-size:15px">
+          <dt>Collection</dt><dd>help-articles</dd>
+          <dt>Text</dt><dd>title + body</dd>
+          <dt>Filters</dt><dd>lang, product, audience</dd>
+          <dt>Updates</dt><dd>CMS webhook → backend → Quanta</dd>
+          <dt>Embedding</dt><dd>a semantic model, or the built-in one</dd>
+        </dl>
+      </div>
+    </div>
+    <div class="case" id="field">
+      <div>
+        <p class="eyebrow">Field service, travel, healthcare</p>
+        <h3>Manuals and catalogues that work anywhere</h3>
+        <p>Technicians, crews and clinicians often work where connectivity is unreliable. Quanta puts procedures, part catalogues and reference material on the device, searchable in plain language.</p>
+        <ul>
+          <li>Fully offline after the first sync</li>
+          <li>Limit each app key to the collections that team needs</li>
+          <li>Data stays on managed devices and your server; it can be self-hosted</li>
+        </ul>
+      </div>
+      <div class="card">
+        <p class="eyebrow" style="margin-bottom:6px">Typical setup</p>
+        <dl class="kv" style="font-size:15px">
+          <dt>Collections</dt><dd>manuals, parts, procedures</dd>
+          <dt>Keys</dt><dd>one publishable key per team</dd>
+          <dt>Hosting</dt><dd>self-hosted on your network</dd>
+          <dt>Sync</dt><dd>when devices are back on Wi-Fi</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="alt">
+  <div class="wrap">
+    <div class="section-head"><h2>Is Quanta right for you?</h2></div>
+    <div class="grid g2">
+      <div class="card"><h3>Great fit</h3><ul class="checks"><li>Up to a few million records per collection</li><li>Data that's the same for all users of an app (a catalogue, articles)</li><li>Search speed or offline use matters</li><li>You want privacy for what users type</li></ul></div>
+      <div class="card"><h3>Use something else when</h3><ul class="checks" style="--x:0"><li>Each user has private data that must never reach other devices: use one collection per audience, or server-side search</li><li>Billions of vectors: use a server-only vector database</li><li>You need full-text features like typo-tolerant exact phrases only: a keyword engine may suit better</li></ul></div>
+    </div>
+  </div>
+</section>

@@ -1,12 +1,61 @@
 # Quanta
 
-**A tiny embedded vector database for edge devices — phones, Raspberry Pis and browsers.**
+**Semantic search that runs on your users' devices: phones, browsers and edge hardware.**
 
-Quanta stores embeddings and finds the most similar ones in well under a millisecond. It runs inside
-your application (like SQLite, there is no server), keeps its data in a single crash-safe file, and the
-same engine compiles to WebAssembly so it also runs fully client-side in a web page.
+Quanta has two parts:
 
-![Quanta running in the browser](docs/screenshots/01-search.png)
+* **Quanta Cloud**, the product: a hosted (or self-hosted) service with a console, API keys and a
+  JavaScript SDK. A business puts its products, help articles or documents into Quanta once; every
+  installed app keeps a synced copy and searches it on the device in a few milliseconds, even offline.
+* **The Quanta engine** underneath: a tiny embedded vector database (HNSW + product quantization,
+  disk-backed, crash-safe) for Rust, Python and WebAssembly.
+
+![Quanta website](docs/screenshots/website-home.png)
+
+## Quanta Cloud
+
+| | |
+|---|---|
+| **Console** | Sign up (email, Google or GitHub), create projects, import CSV/JSON, test searches, manage keys, watch usage and activity. Works on phones and installs as an app. |
+| **Offline sync** | Apps download a collection once, then only the changes. Search keeps working without a connection. |
+| **Keys** | Secret keys for your servers (write), publishable keys for apps (read-only), optionally limited to specific collections. |
+| **Embeddings** | Built-in on-device text embedder, any OpenAI-compatible model (OpenAI, a self-hosted model via TEI, Ollama, ...), or your own vectors. |
+| **Operations** | One Docker image, automatic HTTPS with Caddy, automatic backups, health checks, Prometheus metrics, JSON logs, rate limits. |
+
+```ts
+import { Quanta } from "quanta-sdk";
+
+const quanta = new Quanta({ apiKey: "qk_public_…", baseUrl: "https://quanta.yourcompany.com" });
+const products = await quanta.sync("products");             // downloads once, then keeps it updated
+const { results } = await products.search({ text: "waterproof boots", filter: { in_stock: true } });
+```
+
+| Console | Search playground | Phone |
+|---|---|---|
+| ![](docs/screenshots/console-overview.png) | ![](docs/screenshots/console-search.png) | ![](docs/screenshots/console-mobile-overview.png) |
+
+**Run it on your computer** (Rust and Node 22):
+
+```bash
+(cd apps/console && npm ci && npm run build)
+QUANTA_SERVER__CONSOLE_DIR=apps/console/dist cargo run --release -p quanta-server
+# open http://localhost:8080 – verification links are printed in the terminal
+```
+
+**Deploy it** on any Linux server with Docker (Hetzner, DigitalOcean, ...):
+
+```bash
+git clone https://github.com/vijendramane/Quanta.git && cd Quanta/deploy
+cp .env.example .env && cp quanta.example.toml quanta.toml   # set your domain in .env
+docker compose up -d --build                                 # HTTPS, backups and health checks included
+```
+
+Guides on the website (built from [`apps/website`](apps/website)): [how it works](apps/website/src/docs/02-how-it-works.md),
+[quickstart](apps/website/src/docs/01-quickstart.md), [mobile apps](apps/website/src/docs/03-mobile-apps.md),
+[JavaScript SDK](packages/sdk-js/README.md), [REST API](apps/website/src/docs/08-rest-api.md),
+[self-hosting](apps/website/src/docs/09-self-hosting.md), [configuration](apps/website/src/docs/10-configuration.md).
+
+## The engine
 
 | | |
 |---|---|
@@ -91,6 +140,8 @@ own data — `bench` reads standard `.fvecs` files (e.g. SIFT1M) via `--base` / 
 ./scripts/serve.sh           # open http://localhost:8765
 ```
 
+The website publishes this demo as the *engine lab* at `/lab/`.
+
 The demo indexes documents (a 60-document sample, or your own JSON/CSV/TXT file), searches them with
 filters, benchmarks recall and latency on your device, and saves/loads databases to browser storage or
 `.qdb` files — including files written by the Rust or Python library.
@@ -125,7 +176,13 @@ crates/quanta/          core library (Rust)
   tests/                  integration + property-based tests
 crates/quanta-wasm/     WebAssembly bindings (+ Node tests)
 crates/quanta-python/   Python bindings (PyO3 + NumPy, + pytest suite)
-web/                    browser demo
+crates/quanta-server/   Quanta Cloud server (API, sync, console API, auth, backups)
+packages/sdk-js/        JavaScript SDK (offline sync, IndexedDB/file storage)
+apps/console/           Console web app (React)
+apps/website/           Product website and documentation (static, GitHub Pages)
+deploy/                 Docker Compose, Caddy and configuration templates
+Dockerfile              Quanta Cloud image (server + console)
+web/                    engine lab (browser demo of the engine)
 scripts/                build, serve, test-all, end-to-end browser test
 docs/                   guide, screenshots, benchmark results
 ```
@@ -134,8 +191,17 @@ docs/                   guide, screenshots, benchmark results
 
 ```bash
 cargo test --release                 # core library: unit, integration, property and doc tests
-./scripts/test-all.sh                # everything: Rust, clippy, WebAssembly, Python, browser
+./scripts/test-all.sh                # engine: Rust, clippy, WebAssembly, Python, browser
+cargo test -p quanta-server          # server: unit and end-to-end API tests
+
+# JavaScript parts need the server and WebAssembly builds first:
+./scripts/build-wasm.sh && cargo build -p quanta-server
+(cd packages/sdk-js && npm ci && npm test)                              # SDK, incl. a real browser
+(cd apps/console && npm ci && npm run build && npm run test:e2e)        # console end to end
+(cd apps/website && npm ci && npm test)                                 # website, links, live demo
 ```
+
+The browser tests use Playwright (`npm install -g playwright && npx playwright install chromium`).
 
 ## Status and limitations
 
@@ -149,6 +215,9 @@ Quanta 0.1 is a complete, tested v1. Things to know:
 * **The built-in text embedder is lexical** (shared words and word parts). It exists for offline demos.
   For semantic search, insert vectors from a neural embedding model.
 * **Not yet published** to crates.io, PyPI or npm; build from source as described in the guide.
+* **Quanta Cloud roadmap:** native iOS/Android/Flutter/React Native SDKs with offline sync (today the
+  JavaScript SDK covers web apps, PWAs, Capacitor, Ionic and Electron; native apps use the REST API, which
+  needs a connection), team members per project, and paid plans with billing.
   The Python distribution name is `quanta-vectordb`; check name availability before publishing.
 * The CI workflow tests Linux (x86 and ARM64), macOS and Windows. Local development used Linux x86-64;
   the ARM build was compile-checked locally and runs on real ARM hardware in CI.

@@ -8,6 +8,10 @@ This page takes you from a fresh computer to:
 
 Everything here costs nothing. For API details see [GUIDE.md](GUIDE.md).
 
+> **Running Quanta Cloud** (the server, console and sync for apps) is covered in the
+> [self-hosting guide](../apps/website/src/docs/09-self-hosting.md): one `docker compose up` on any
+> Linux server with HTTPS and backups. This page is about the embedded engine and the website.
+
 > **What Quanta is (and is not).** Quanta is an *embedded* database: a library that runs inside your
 > program or web page, like SQLite. There is no server to rent. "Deploying" means shipping the library
 > with your app — for the browser that is just static files, which free hosts serve at no cost.
@@ -106,14 +110,16 @@ Every new terminal: `cd` into `crates/quanta-python` and run the `activate` line
 ### Option 1 (recommended): GitHub Pages — automatic
 
 The repository already contains `.github/workflows/pages.yml`, which builds the WebAssembly and publishes
-`web/` on every push to `main`.
+the product website (`apps/website`: pages, docs, live demo, and this engine demo at `/lab/`) on every
+push to `main`. To point its "Sign in" and "Start free" buttons at your own Quanta Cloud server, add the
+repository variables `CONSOLE_URL` and `API_URL` (Settings → Secrets and variables → Actions → Variables).
 
 1. Open <https://github.com/vijendramane/Quanta> → **Settings** → **Pages** (left sidebar).
 2. Under **Build and deployment → Source**, choose **GitHub Actions**. (Nothing else to fill in.)
-3. Go to the **Actions** tab → **Deploy demo to GitHub Pages** → **Run workflow** → **Run workflow**
+3. Go to the **Actions** tab → **Website** → **Run workflow** → **Run workflow**
    (only needed the first time; later pushes deploy automatically).
 4. Wait for the green tick (about 3–5 minutes; the first run compiles everything).
-5. Your demo is live at **<https://vijendramane.github.io/Quanta/>**. The link is also shown under
+5. Your website is live at **<https://vijendramane.github.io/Quanta/>** (engine demo at `/Quanta/lab/`). The link is also shown under
    Settings → Pages and in the workflow run.
 
 Put the link in the repository's **About** box (gear icon on the repo's home page → Website) so visitors

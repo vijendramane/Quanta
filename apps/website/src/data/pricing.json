@@ -1,0 +1,60 @@
+{
+  "plans": [
+    {
+      "name": "Cloud Beta",
+      "for": "For teams building a new app. Everything included while we're in beta.",
+      "price": "Free",
+      "period": "during beta",
+      "badge": "Available now",
+      "highlight": true,
+      "cta": "Create a free account",
+      "ctaHref": "{{signupUrl}}",
+      "features": [
+        "Up to 10 projects",
+        "25 collections per project",
+        "2 million records per collection",
+        "10 GB storage per project",
+        "Unlimited searches on devices",
+        "Offline sync SDK for web and mobile",
+        "Built-in or bring-your-own embeddings"
+      ]
+    },
+    {
+      "name": "Self-hosted",
+      "for": "Run Quanta Cloud on your own server. Your data never leaves your infrastructure.",
+      "price": "Free",
+      "period": "open source",
+      "cta": "Read the self-hosting guide",
+      "ctaHref": "{{base}}docs/self-hosting.html",
+      "features": [
+        "The same server, console and SDKs",
+        "One Docker command to start",
+        "No limits except your hardware",
+        "MIT or Apache-2.0 license",
+        "Community support on GitHub"
+      ]
+    },
+    {
+      "name": "Business",
+      "for": "For companies that need guarantees, higher limits or help integrating.",
+      "price": "Custom",
+      "period": "",
+      "cta": "Talk to us",
+      "ctaHref": "{{githubUrl}}/discussions",
+      "features": [
+        "Higher or custom limits",
+        "Dedicated server in your region",
+        "Uptime commitment",
+        "Integration help for your apps",
+        "Priority support"
+      ]
+    }
+  ],
+  "faq": [
+    { "q": "What does “free during beta” mean?", "a": "The hosted service costs nothing while Quanta Cloud is in beta. Paid plans will come later. We'll announce them at least 60 days in advance, and you can export or self-host your data at any time." },
+    { "q": "Are searches on phones counted?", "a": "No. Searches that run inside your app on the user's device never reach our servers, so they're unlimited. Only server-side (cloud) searches and data writes count toward fair-use limits." },
+    { "q": "What happens if I go over a limit?", "a": "Writes that would pass a limit are refused with a clear error. Nothing is deleted, and searches keep working. Contact us if you need more." },
+    { "q": "Can I move between cloud and self-hosted?", "a": "Yes. It's the same software. Collections are standard Quanta files, and the server's backup command produces a folder you can restore anywhere." },
+    { "q": "Do you train on my data?", "a": "No. Your records are used only to answer your searches. Read the privacy policy for details." }
+  ]
+}

@@ -1,0 +1,32 @@
+<!--
+title: Privacy policy
+description: How Quanta handles account data, your collections, and your users' searches.
+-->
+<article class="legal prose">
+  <h1>Privacy policy</h1>
+  <p class="muted">Last updated {{legalUpdated}}</p>
+  <p class="note"><b>Draft.</b> This policy describes how the software works. The operator of this service should review it with a lawyer and add its legal entity, address and jurisdiction before relying on it.</p>
+  <h2>Who we are</h2>
+  <p>{{company}} operates Quanta Cloud (“the service”). Contact: {{contactLine}}.</p>
+  <h2>What we collect</h2>
+  <ul>
+    <li><b>Account data:</b> your name, email address and a hashed password (Argon2id), or the identity returned by Google or GitHub if you sign in with them.</li>
+    <li><b>Project data:</b> the collections, records, metadata and vectors you or your servers upload.</li>
+    <li><b>Operational data:</b> API key usage counts per day, request logs (IP address, path, status, timing) and an audit log of changes to your projects, which keeps entries for up to 400 days.</li>
+    <li><b>Cookies:</b> one session cookie, needed to keep you signed in to the console. No advertising or tracking cookies.</li>
+  </ul>
+  <h2>Your users' searches</h2>
+  <p>When your app searches a synced collection, the search runs on the user's device and the query is <b>not sent</b> to the service. Cloud searches (API calls to <code>/search</code>) and query embeddings for server-side models are processed to answer the request and are not stored, apart from usage counts.</p>
+  <h2>How we use data</h2>
+  <p>We use it only to provide the service: authenticate you, store and serve your collections, send account emails (verification, password reset), prevent abuse, and show you usage. We do not sell data or use your records to train models.</p>
+  <h2>Processors</h2>
+  <p>Hosting provider, email delivery provider and, if you choose an external embedding model, that model's provider. The current list is available on request.</p>
+  <h2>Retention and deletion</h2>
+  <p>Deleting a record, collection or project removes it from the service; backups roll over within 30 days. Deleting your account deletes the projects you own. Expired sessions and one-time links are purged automatically.</p>
+  <h2>Your rights</h2>
+  <p>You can access, correct, export and delete your data in the console or by contacting us. Depending on where you live (for example under the GDPR, the UK GDPR, India's DPDP Act or the CCPA), you may have further rights, including complaining to a data protection authority.</p>
+  <h2>Security</h2>
+  <p>See the <a href="{{base}}security.html">security page</a>.</p>
+  <h2>Changes</h2>
+  <p>We'll notify account owners by email before material changes take effect.</p>
+</article>

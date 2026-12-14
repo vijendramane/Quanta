@@ -612,7 +612,8 @@ struct ImportQuery {
     /// Field holding the record id (optional: ids are generated when missing).
     #[serde(default)]
     id_field: Option<String>,
-    /// Field with the text to embed.
+    /// Field with the text to embed; several comma-separated fields are joined
+    /// (e.g. `name,description`).
     #[serde(default)]
     text_field: Option<String>,
     /// Field with a precomputed vector (JSON array, or comma/space separated numbers in CSV).
@@ -823,12 +824,7 @@ async fn run_import(
             let text = q
                 .text_field
                 .as_deref()
-                .and_then(|f| row.get(f))
-                .and_then(|v| match v {
-                    Value::String(s) => Some(s.clone()),
-                    Value::Null => None,
-                    other => Some(other.to_string()),
-                });
+                .and_then(|fields| joined_text(row, fields));
             let vector = q
                 .vector_field
                 .as_deref()
@@ -907,6 +903,21 @@ async fn run_import(
         })
         .await;
     tracing::info!(job = %job_id, processed, failed, status, "import finished");
+}
+
+/// The text of one or more comma-separated fields, joined with ". " (empty values skipped).
+fn joined_text(row: &Map<String, Value>, fields: &str) -> Option<String> {
+    let parts: Vec<String> = fields
+        .split(',')
+        .map(str::trim)
+        .filter(|f| !f.is_empty())
+        .filter_map(|f| match row.get(f)? {
+            Value::String(s) if !s.trim().is_empty() => Some(s.trim().to_string()),
+            Value::String(_) | Value::Null => None,
+            other => Some(other.to_string()),
+        })
+        .collect();
+    (!parts.is_empty()).then(|| parts.join(". "))
 }
 
 fn job_json(r: &rusqlite::Row<'_>) -> rusqlite::Result<Value> {
@@ -1070,6 +1081,14 @@ mod tests {
     #[test]
     fn csv_cells_get_types() {
         assert_eq!(csv_value("42"), json!(42));
+        let row: Map<String, Value> =
+            serde_json::from_value(json!({"name": "Boots", "desc": " Warm ", "n": 3, "e": ""}))
+                .unwrap();
+        assert_eq!(
+            joined_text(&row, "name, desc,e,n,missing").as_deref(),
+            Some("Boots. Warm. 3")
+        );
+        assert_eq!(joined_text(&row, "e,missing"), None);
         assert_eq!(csv_value("4.5"), json!(4.5));
         assert_eq!(csv_value("0.5"), json!(0.5));
         assert_eq!(csv_value("007"), json!("007"));

@@ -1,0 +1,41 @@
+id,name,description,category,price,in_stock,brand
+sku-1001,Trailblazer Hiking Boots,Waterproof leather hiking boots with ankle support and a grippy Vibram sole,shoes,129.0,true,Summit
+sku-1002,Swift Trail Runners,Lightweight trail running shoes with breathable mesh and rock plate,shoes,89.0,true,Velo
+sku-1003,City Walk Sneakers,"Everyday canvas sneakers, comfortable for walking around town",shoes,59.0,true,Urbano
+sku-1004,Office Oxford Shoes,Polished leather oxford shoes for work and formal events,shoes,149.0,false,Hart & Co
+sku-1005,Kids Snow Boots,"Warm insulated snow boots for children, waterproof up to the calf",shoes,54.0,true,Summit
+sku-1006,Beach Flip Flops,Soft rubber flip flops for the beach and pool,shoes,15.0,true,Sol
+sku-1007,Studio Yoga Mat,Non-slip 6mm yoga mat with carrying strap,fitness,35.0,true,Lotus
+sku-1008,Adjustable Dumbbells,Pair of adjustable dumbbells from 2 to 24 kg for home workouts,fitness,219.0,true,Forge
+sku-1009,Resistance Band Set,Five resistance bands with handles for strength training anywhere,fitness,25.0,true,Forge
+sku-1010,Running Hydration Vest,Lightweight vest with two soft flasks for long runs,fitness,69.0,true,Velo
+sku-1011,Insulated Winter Parka,"Down-filled parka with fur-lined hood, rated to minus 25 degrees",jackets,249.0,true,Polar
+sku-1012,Packable Rain Jacket,Waterproof breathable rain shell that packs into its own pocket,jackets,99.0,true,Summit
+sku-1013,Fleece Mid Layer,Warm recycled fleece jacket for hiking and camping,jackets,59.0,true,Summit
+sku-1014,Denim Trucker Jacket,Classic denim jacket with button front,jackets,79.0,false,Urbano
+sku-1015,Merino Hiking Socks,Cushioned merino wool socks that stay dry and odor free,socks,19.0,true,Summit
+sku-1016,Compression Running Socks,Graduated compression socks for faster recovery after running,socks,24.0,true,Velo
+sku-1017,Two Person Tent,"Lightweight backpacking tent for two, sets up in five minutes",camping,189.0,true,Summit
+sku-1018,Down Sleeping Bag,Packable down sleeping bag comfortable to minus 5 degrees,camping,159.0,true,Polar
+sku-1019,Camping Stove,Compact gas stove that boils water in three minutes,camping,45.0,true,Ember
+sku-1020,Headlamp 400 Lumen,Rechargeable LED headlamp for night hikes and camping,camping,29.0,true,Ember
+sku-1021,Insulated Water Bottle,Stainless steel bottle keeps drinks cold for 24 hours,accessories,27.0,true,Sol
+sku-1022,Hiking Backpack 30L,"Day pack with rain cover, hip belt and hydration sleeve",bags,95.0,true,Summit
+sku-1023,Laptop Commuter Backpack,Water-resistant backpack with padded 16 inch laptop sleeve,bags,85.0,true,Urbano
+sku-1024,Gym Duffel Bag,Duffel bag with shoe compartment for the gym,bags,45.0,true,Forge
+sku-1025,Polarized Sunglasses,Polarized sunglasses with UV400 protection for driving and sports,accessories,65.0,true,Sol
+sku-1026,Sports Watch GPS,GPS running watch with heart rate and 10 day battery,electronics,229.0,true,Velo
+sku-1027,Wireless Earbuds,Sweatproof wireless earbuds with secure fit for workouts,electronics,79.0,true,Velo
+sku-1028,Portable Power Bank,20000 mAh power bank charges a phone four times,electronics,39.0,true,Ember
+sku-1029,Wool Beanie,Soft merino beanie for cold mornings,accessories,22.0,true,Polar
+sku-1030,Touchscreen Gloves,Warm gloves that work with phone screens,accessories,24.0,false,Polar
+sku-1031,Cycling Helmet,Lightweight ventilated bike helmet with rear light,cycling,75.0,true,Velo
+sku-1032,Bike Repair Kit,"Multi-tool, tire levers and patches for roadside fixes",cycling,19.0,true,Velo
+sku-1033,Swim Goggles,Anti-fog swim goggles with adjustable strap,swim,18.0,true,Sol
+sku-1034,Quick Dry Towel,Microfiber travel towel that dries fast,accessories,21.0,true,Sol
+sku-1035,Trekking Poles,Collapsible aluminium trekking poles with cork grips,camping,59.0,true,Summit
+sku-1036,Thermal Base Layer,Merino thermal top for skiing and winter hiking,clothing,69.0,true,Polar
+sku-1037,Running Shorts,Lightweight running shorts with zip pocket,clothing,32.0,true,Velo
+sku-1038,Hiking Pants,Stretch hiking pants that convert into shorts,clothing,72.0,true,Summit
+sku-1039,Cotton T-Shirt,Organic cotton t-shirt for everyday wear,clothing,18.0,true,Urbano
+sku-1040,Rain Boots,Waterproof rubber rain boots for muddy days,shoes,49.0,true,Sol

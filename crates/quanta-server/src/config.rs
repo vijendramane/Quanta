@@ -44,6 +44,12 @@ pub struct ServerConfig {
     pub max_import_bytes: usize,
     /// Requests running longer than this are aborted.
     pub request_timeout_secs: u64,
+    /// Documentation linked from the Console.
+    pub docs_url: String,
+    /// Product website linked from the Console and emails (empty: not shown).
+    pub website_url: String,
+    /// Support address shown in the Console (empty: not shown).
+    pub support_email: String,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -229,6 +235,9 @@ impl Default for ServerConfig {
             max_body_bytes: 16 * 1024 * 1024,
             max_import_bytes: 200 * 1024 * 1024,
             request_timeout_secs: 120,
+            docs_url: "https://vijendramane.github.io/Quanta/docs/".into(),
+            website_url: "https://vijendramane.github.io/Quanta/".into(),
+            support_email: String::new(),
         }
     }
 }

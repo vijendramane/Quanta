@@ -42,7 +42,8 @@ export interface CreateCollectionOptions {
     m?: number;
     ef_construction?: number;
     ef_search?: number;
-    compression?: "auto" | "none" | "pq";
+    /** Product quantization: `true` compresses vectors ~8-32x once enough are stored. */
+    compression?: boolean;
     compression_subspaces?: number;
   };
 }

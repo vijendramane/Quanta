@@ -68,6 +68,9 @@ async fn public_config(State(state): State<AppState>) -> Json<Value> {
     Json(json!({
         "version": env!("CARGO_PKG_VERSION"),
         "public_url": c.server.public_url,
+        "docs_url": c.server.docs_url,
+        "website_url": c.server.website_url,
+        "support_email": c.server.support_email,
         "signup_enabled": c.auth.allow_signup,
         "require_email_verification": c.auth.require_email_verification,
         "password_min_length": c.auth.password_min_length,

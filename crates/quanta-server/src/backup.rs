@@ -39,7 +39,7 @@ pub fn write(state: &AppState, out: &Path) -> Result<usize, String> {
         "format": 1,
         "version": env!("CARGO_PKG_VERSION"),
         "created_at": crate::db::now(),
-        "collections": n,
+        "collections": n, 
     });
     std::fs::write(out.join("manifest.json"), manifest.to_string()).map_err(|e| e.to_string())?;
     Ok(n)

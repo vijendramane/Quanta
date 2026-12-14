@@ -3,10 +3,13 @@
   "tagline": "Semantic search that runs on your users' devices",
   "siteUrl": "https://vijendramane.github.io/Quanta",
   "base": "/Quanta/",
-  "consoleUrl": "https://console.quanta.example",
-  "apiUrl": "https://api.quanta.example",
+  "consoleUrl": "",
+  "apiUrl": "https://quanta.yourcompany.com",
   "githubUrl": "https://github.com/vijendramane/Quanta",
   "contactEmail": "",
   "company": "Quanta",
-  "legalUpdated": "2026-12-14"
+  "legalUpdated": "2026-12-14",
+  "owner": "Vijendra Mane",
+  "ownerUrl": "https://github.com/vijendramane",
+  "_comment": "consoleUrl: your live Quanta Cloud console (e.g. https://quanta.yourcompany.com). Empty: 'Start free' and 'Sign in' open the Get started page. apiUrl: shown in code samples. Override with CONSOLE_URL / API_URL."
 }

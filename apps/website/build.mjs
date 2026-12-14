@@ -24,6 +24,8 @@ const cfg = {
   consoleUrl: (env.CONSOLE_URL ?? file.consoleUrl).replace(/\/+$/, ""),
   apiUrl: (env.API_URL ?? file.apiUrl).replace(/\/+$/, ""),
   githubUrl: env.GITHUB_URL ?? file.githubUrl,
+  owner: env.SITE_OWNER ?? file.owner,
+  ownerUrl: env.SITE_OWNER_URL ?? file.ownerUrl,
   contactEmail: env.CONTACT_EMAIL ?? file.contactEmail,
 };
 const pricing = JSON.parse(await readFile(join(HERE, "src/data/pricing.json"), "utf8"));
@@ -41,8 +43,10 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&
 /** Plain {{name}} values: configuration plus a few computed ones. */
 const plainVars = {
   ...cfg,
-  signupUrl: `${cfg.consoleUrl}/signup`,
-  loginUrl: `${cfg.consoleUrl}/login`,
+  // With no live console configured, the buttons open the Get started page instead of a dead link.
+  signupUrl: cfg.consoleUrl ? `${cfg.consoleUrl}/signup` : `${cfg.base}get-started.html`,
+  loginUrl: cfg.consoleUrl ? `${cfg.consoleUrl}/login` : `${cfg.base}get-started.html#sign-in`,
+  consoleHost: cfg.consoleUrl ? new URL(cfg.consoleUrl).host : "",
   version,
   year: String(new Date().getUTCFullYear()),
   contactLine: cfg.contactEmail
@@ -109,11 +113,12 @@ function layout({ title, description, body, path, extraHead = "" }) {
 <meta property="og:image" content="${esc(cfg.siteUrl)}/assets/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#4f46e5">
+<meta name="quanta-console" content="${esc(cfg.consoleUrl)}">
 <link rel="icon" href="${b}assets/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="${b}assets/apple-touch-icon.png">
 <link rel="manifest" href="${b}manifest.webmanifest">
 <link rel="stylesheet" href="${b}assets/site.css?v=${version}">
-<script>document.documentElement.dataset.theme=localStorage.getItem("quanta.site.theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")</script>
+<script>document.documentElement.classList.add("js");document.documentElement.dataset.theme=localStorage.getItem("quanta.site.theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")</script>
 ${extraHead}
 </head>
 <body>
@@ -148,7 +153,10 @@ ${body}
     <div><h4>Developers</h4><a href="${b}docs/">Documentation</a><a href="${b}docs/javascript-sdk.html">JavaScript SDK</a><a href="${b}docs/rest-api.html">REST API</a><a href="${b}docs/self-hosting.html">Self-hosting</a><a href="{{githubUrl}}">GitHub</a></div>
     <div><h4>Company</h4><a href="${b}privacy.html">Privacy</a><a href="${b}terms.html">Terms</a><a href="${b}security.html">Security</a><span class="muted small">Contact: {{contactLine}}</span></div>
   </div>
-  <div class="wrap footer-bottom muted small">© {{year}} {{company}} · v{{version}}</div>
+  <div class="wrap footer-bottom">
+    <span class="muted small">© {{year}} {{owner}}. All rights reserved. · v{{version}}</span>
+    <span class="owner-credit">Created and owned by <a href="{{ownerUrl}}">{{owner}}</a></span>
+  </div>
 </footer>
 <script src="${b}assets/site.js?v=${version}" defer></script>
 </body>

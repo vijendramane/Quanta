@@ -1,0 +1,78 @@
+<!--
+title: Get started
+description: Start using Quanta: try the live demo with no account, host your own Quanta Cloud for free, or sign in to your Quanta server.
+script: get-started.js
+-->
+<section class="hero hero-small">
+  <div class="wrap center" style="max-width:820px">
+    <p class="eyebrow">Get started</p>
+    <h1 style="font-size:clamp(34px,5vw,52px)">Three ways to start with Quanta</h1>
+    <p class="lead" style="margin:16px auto 0">Try it in your browser in ten seconds, run your own Quanta Cloud for free, or join the hosted cloud.</p>
+  </div>
+</section>
+
+<section style="padding-top:24px">
+  <div class="wrap paths">
+    <div class="card path reveal">
+      <span class="path-num">1</span>
+      <h3>Try it now, no account</h3>
+      <p class="muted">The real search engine runs in this browser on a sample shop catalogue. Turn off your Wi-Fi and it keeps working.</p>
+      <a class="btn primary block" href="{{base}}demo.html">Open the live demo</a>
+    </div>
+    <div class="card path reveal">
+      <span class="path-num">2</span>
+      <h3>Host your own Quanta Cloud</h3>
+      <p class="muted">Free and open source. On any Linux server with Docker:</p>
+      <ol>
+        <li>Point a domain at your server</li>
+        <li><code>git clone</code> this project</li>
+        <li>Set your domain in <code>deploy/.env</code></li>
+        <li>Run <code>docker compose up -d</code></li>
+      </ol>
+      <p class="muted small">HTTPS, backups and the console are included.</p>
+      <a class="btn block" href="{{base}}docs/self-hosting.html">Read the 10-minute guide</a>
+    </div>
+    <div class="card path reveal" id="hosted">
+      <span class="path-num">3</span>
+      <h3>Use the hosted cloud</h3>
+      <div data-cloud="live" hidden>
+        <p class="muted">Create a free account on Quanta Cloud. No credit card needed during the beta.</p>
+      </div>
+      <div data-cloud="soon">
+        <p class="muted">The hosted Quanta Cloud is opening to beta users. Ask for early access and we'll set up your account.</p>
+      </div>
+      <a class="btn block" data-cloud="live" hidden href="{{signupUrl}}">Create a free account</a>
+      <a class="btn block" data-cloud="soon" href="{{githubUrl}}/issues/new?title=Early%20access%20request%3A%20Quanta%20Cloud&amp;body=Company%20or%20app%3A%0AWhat%20will%20you%20search%20(products%2C%20articles%2C%20...)%3A%0AApproximate%20number%20of%20records%3A%0A">Request early access</a>
+    </div>
+  </div>
+</section>
+
+<section class="alt" id="sign-in">
+  <div class="wrap signin-box center">
+    <p class="eyebrow">Sign in</p>
+    <h2 style="font-size:clamp(26px,4vw,34px)">Sign in to your Quanta Cloud</h2>
+    <p class="muted" style="margin-top:12px">Enter the address of your Quanta server, for example <code>quanta.yourcompany.com</code>. We'll remember it on this device.</p>
+    <form class="signin-form" id="signin-form" novalidate>
+      <label class="sr-only" for="server" style="position:absolute;left:-9999px">Server address</label>
+      <input id="server" name="server" type="text" inputmode="url" autocomplete="url" placeholder="quanta.yourcompany.com" required>
+      <button class="btn primary lg" type="submit">Continue</button>
+    </form>
+    <p class="form-msg" id="signin-msg" role="status"></p>
+    <p class="muted small" style="margin-top:8px">Don't have a server yet? <a href="{{base}}docs/self-hosting.html">Set one up</a> or <a href="#hosted">request hosted access</a>.</p>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="section-head">
+      <p class="eyebrow">Questions</p>
+      <h2>Before you start</h2>
+    </div>
+    <div class="faq">
+      <details><summary>Do my app's users need a Quanta account?</summary><p>No. Only you (the business) has an account. Your app uses a read-only key, and your users just see fast search inside your app.</p></details>
+      <details><summary>What do I need to build with Quanta?</summary><p>A web app, PWA or hybrid mobile app (Capacitor, Ionic, Electron) uses the JavaScript SDK and gets offline search. Native iOS and Android apps can use the REST API today; native SDKs with offline search are on the roadmap.</p></details>
+      <details><summary>How long does it take?</summary><p>About ten minutes: create a project, import a CSV of your products or articles, create a key, and add a few lines to your app. The <a href="{{base}}docs/quickstart.html">quickstart</a> walks through it.</p></details>
+      <details><summary>What does it cost?</summary><p>Self-hosting is free and open source. The hosted cloud is free during the beta. See <a href="{{base}}pricing.html">pricing</a>.</p></details>
+    </div>
+  </div>
+</section>

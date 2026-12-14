@@ -44,4 +44,32 @@
     buttons.forEach((b) => b.addEventListener("click", () => show(b.dataset.tab)));
     if (buttons[0]) show(buttons[0].dataset.tab);
   }
+
+  // Scroll-in reveals. Anything already on screen shows at once; the rest as it scrolls in.
+  const reveals = document.querySelectorAll(".reveal");
+  if ("IntersectionObserver" in window && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (e.isIntersecting) {
+            e.target.classList.add("in");
+            io.unobserve(e.target);
+          }
+        }
+      },
+      { rootMargin: "0px 0px -8% 0px" },
+    );
+    reveals.forEach((el) => io.observe(el));
+  } else {
+    reveals.forEach((el) => el.classList.add("in"));
+  }
+
+  // Spotlight that follows the pointer on cards.
+  document.addEventListener("pointermove", (e) => {
+    const card = e.target.closest?.(".spot");
+    if (!card) return;
+    const r = card.getBoundingClientRect();
+    card.style.setProperty("--mx", `${e.clientX - r.left}px`);
+    card.style.setProperty("--my", `${e.clientY - r.top}px`);
+  });
 })();

@@ -36,7 +36,7 @@ function idsOf(file) {
 
 test("all pages are built, with no unfilled placeholders", () => {
   const pages = htmlFiles(DIST).map((f) => relative(DIST, f)).sort();
-  for (const p of ["index.html", "use-cases.html", "pricing.html", "demo.html", "privacy.html", "terms.html", "security.html", "404.html", "docs/index.html", "docs/quickstart.html", "docs/how-it-works.html", "docs/self-hosting.html", "docs/configuration.html"]) {
+  for (const p of ["index.html", "get-started.html", "use-cases.html", "pricing.html", "demo.html", "privacy.html", "terms.html", "security.html", "404.html", "docs/index.html", "docs/quickstart.html", "docs/how-it-works.html", "docs/self-hosting.html", "docs/configuration.html"]) {
     assert.ok(pages.includes(p), `${p} is built`);
   }
   // The engine lab (lab/) is a standalone page copied as is.
@@ -46,7 +46,7 @@ test("all pages are built, with no unfilled placeholders", () => {
     assert.match(html, /<title>[^<]+<\/title>/);
     assert.match(html, /<meta name="description" content="[^"]{20,}"/, `${relative(DIST, f)} has a description`);
   }
-  for (const f of ["lab/index.html", "sitemap.xml", "robots.txt", "manifest.webmanifest", "assets/og.png", "assets/engine/quanta_wasm_bg.wasm", "assets/demo-products.json"]) {
+  for (const f of ["lab/index.html", "sitemap.xml", "robots.txt", "manifest.webmanifest", "assets/og.png", "assets/engine/quanta_wasm_bg.wasm", "assets/demo-products.json", "assets/media/quanta-intro.mp4", "assets/media/quanta-intro.webm", "assets/media/quanta-intro-poster.jpg"]) {
     assert.ok(existsSync(join(DIST, f)), `${f} exists`);
   }
 });
@@ -112,12 +112,13 @@ after(async () => {
   server?.kill();
 });
 
-async function open(path, { mobile = false, theme } = {}) {
-  const context = await browser.newContext(
-    mobile
+async function open(path, { mobile = false, theme, reducedMotion } = {}) {
+  const context = await browser.newContext({
+    reducedMotion: reducedMotion ? "reduce" : "no-preference",
+    ...(mobile
       ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: SHOTS ? 2 : 1, isMobile: true, hasTouch: true }
-      : { viewport: { width: 1280, height: 860 }, deviceScaleFactor: SHOTS ? 2 : 1 },
-  );
+      : { viewport: { width: 1280, height: 860 }, deviceScaleFactor: SHOTS ? 2 : 1 }),
+  });
   if (theme) await context.addInitScript((t) => localStorage.setItem("quanta.site.theme", t), theme);
   const page = await context.newPage();
   const errors = [];
@@ -135,7 +136,7 @@ async function open(path, { mobile = false, theme } = {}) {
   return { page, context, errors };
 }
 
-const PAGES = ["", "use-cases.html", "pricing.html", "demo.html", "security.html", "privacy.html", "terms.html", "docs/", "docs/quickstart.html", "docs/how-it-works.html", "docs/mobile-apps.html", "docs/javascript-sdk.html", "docs/rest-api.html", "docs/self-hosting.html", "docs/configuration.html"];
+const PAGES = ["", "get-started.html", "use-cases.html", "pricing.html", "demo.html", "security.html", "privacy.html", "terms.html", "docs/", "docs/quickstart.html", "docs/how-it-works.html", "docs/mobile-apps.html", "docs/javascript-sdk.html", "docs/rest-api.html", "docs/self-hosting.html", "docs/configuration.html"];
 
 test("every page loads without errors, on desktop and phone", async () => {
   for (const path of PAGES) {
@@ -154,6 +155,95 @@ test("every page loads without errors, on desktop and phone", async () => {
 test("the engine lab loads the engine", async () => {
   const { page, context, errors } = await open("lab/");
   await page.waitForTimeout(1500);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("Start free and Sign in lead to working pages, and the owner is credited", async () => {
+  const { page, context } = await open("");
+  const header = page.locator(".site-header");
+  const signup = await header.getByRole("link", { name: "Start free" }).getAttribute("href");
+  const login = await header.getByRole("link", { name: "Sign in" }).getAttribute("href");
+  // No console is configured in site.config.json, so both open the Get started page.
+  assert.equal(signup, `${BASE}get-started.html`);
+  assert.equal(login, `${BASE}get-started.html#sign-in`);
+  await header.getByRole("link", { name: "Sign in" }).click();
+  await page.waitForURL(/get-started\.html#sign-in$/);
+  await page.locator("#server").waitFor({ state: "visible" });
+  const credit = page.locator(".owner-credit");
+  assert.match(await credit.innerText(), /Created and owned by Vijendra Mane/);
+  assert.equal(await credit.getByRole("link").getAttribute("href"), "https://github.com/vijendramane");
+  // Hosted cloud not live yet: the early-access request is offered instead of a dead sign-up link.
+  assert.equal(await page.getByRole("link", { name: "Request early access" }).isVisible(), true);
+  assert.equal(await page.getByRole("link", { name: "Create a free account" }).isVisible(), false);
+  await context.close();
+});
+
+test("Sign in to your server: validates the address and opens its console", async () => {
+  const { page, context } = await open("get-started.html#sign-in");
+  const msg = page.locator("#signin-msg");
+  await page.getByRole("button", { name: "Continue" }).click();
+  assert.match(await msg.innerText(), /Enter your server's address/);
+  await page.locator("#server").fill("not a server");
+  await page.getByRole("button", { name: "Continue" }).click();
+  assert.match(await msg.innerText(), /doesn't look like|full address/);
+  await page.locator("#server").fill("http://quanta.example.com");
+  await page.getByRole("button", { name: "Continue" }).click();
+  assert.match(await msg.innerText(), /https/);
+  // A reachable server: the test's own address stands in for a Quanta server.
+  const host = new URL(origin).host;
+  await page.route(`${origin}/login`, (r) => r.fulfill({ contentType: "text/html", body: "<title>Console login</title><h1>Console login</h1>" }));
+  await page.locator("#server").fill(host);
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.waitForURL(`${origin}/login`);
+  // Same origin in this test, so the remembered address is visible here.
+  assert.equal(await page.evaluate(() => localStorage.getItem("quanta.site.server")), origin);
+  await page.goto(`${origin}${BASE}get-started.html#sign-in`);
+  assert.equal(await page.locator("#server").inputValue(), origin, "address remembered");
+  await context.close();
+});
+
+test("home page animations run: vector space, typing phone, steps, race, video", async () => {
+  const { page, context, errors } = await open("");
+  // Canvas draws points.
+  const painted = await page.evaluate(() => {
+    const c = document.getElementById("space");
+    const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
+    let n = 0;
+    for (let i = 3; i < d.length; i += 4 * 97) if (d[i] > 0) n++;
+    return n;
+  });
+  assert.ok(painted > 0, "the vector-space canvas is painted");
+  // The phone types a new query.
+  const first = await page.locator("#ph-q").innerText();
+  await page.waitForFunction((q) => document.getElementById("ph-q").textContent !== q && document.querySelectorAll("#ph-results .row.show").length === 4, first, { timeout: 12000 });
+  // How it works: clicking a step selects it and lights the matching part of the diagram.
+  await page.locator("#how").scrollIntoViewIfNeeded();
+  await page.getByRole("tab", { name: /Search runs on the phone/ }).click();
+  assert.equal(await page.getByRole("tab", { name: /Search runs on the phone/ }).getAttribute("aria-selected"), "true");
+  assert.ok(await page.locator("#b-offline").evaluate((e) => e.classList.contains("on")));
+  // The race finishes with results.
+  await page.locator("#race").scrollIntoViewIfNeeded();
+  await page.waitForFunction(() => [...document.querySelectorAll("#race .res")].every((r) => r.textContent !== "–"), null, { timeout: 8000 });
+  assert.match(await page.locator("#race").innerText(), /No results/);
+  // The video loads and plays.
+  await page.locator("#video").scrollIntoViewIfNeeded();
+  await page.waitForFunction(() => document.getElementById("intro-video").currentTime > 0.5, null, { timeout: 10000 });
+  const dur = await page.evaluate(() => document.getElementById("intro-video").duration);
+  assert.ok(dur > 25 && dur < 40, `video is about 30 s (${dur})`);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("with reduced motion everything is visible and still", async () => {
+  const { page, context, errors } = await open("", { reducedMotion: true });
+  await page.waitForTimeout(400);
+  const hidden = await page.evaluate(() => [...document.querySelectorAll(".reveal")].filter((e) => getComputedStyle(e).opacity !== "1").length);
+  assert.equal(hidden, 0);
+  const q = await page.locator("#ph-q").innerText();
+  await page.waitForTimeout(3500);
+  assert.equal(await page.locator("#ph-q").innerText(), q, "the phone does not animate");
+  assert.equal(await page.evaluate(() => document.getElementById("intro-video").paused), true, "the video does not autoplay");
   assert.deepEqual(errors, []);
   await context.close();
 });
@@ -249,11 +339,12 @@ test("screenshots", { skip: !SHOTS }, async () => {
     ["use-cases.html", "website-use-cases.png", {}],
     ["docs/how-it-works.html", "website-docs.png", {}],
     ["", "website-home-mobile.png", { mobile: true }],
+    ["get-started.html", "website-get-started.png", {}],
     ["docs/quickstart.html", "website-docs-mobile-dark.png", { mobile: true, theme: "dark" }],
   ];
   for (const [path, name, opts] of shots) {
     const { page, context } = await open(path, opts);
-    await page.waitForTimeout(200);
+    await page.waitForTimeout(1500); // let scroll-in animations finish
     await page.screenshot({ path: join(SHOTS, name) });
     await context.close();
   }

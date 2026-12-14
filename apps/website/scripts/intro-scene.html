@@ -1,0 +1,221 @@
+<!doctype html>
+<!-- The 30-second intro video, as a deterministic animation: render(t) draws the frame at t seconds.
+     scripts/render-video.mjs screenshots it frame by frame and encodes an MP4. -->
+<html><head><meta charset="utf-8"><style>
+* { box-sizing: border-box; margin: 0 }
+html, body { width: 1280px; height: 720px; overflow: hidden; }
+body { font-family: Inter, "Segoe UI", system-ui, sans-serif; color: #fff; background: #0b0d22; position: relative; }
+.bg { position: absolute; inset: 0; }
+.blob { position: absolute; border-radius: 50%; filter: blur(70px); opacity: .55; }
+.layer { position: absolute; inset: 0; opacity: 0; }
+.brand { position: absolute; top: 34px; left: 44px; display: flex; gap: 12px; align-items: center; font-weight: 750; font-size: 22px; letter-spacing: -.02em; opacity: .9; }
+.brand svg { width: 34px; height: 34px; }
+.caption { position: absolute; left: 0; right: 0; bottom: 46px; text-align: center; font-size: 30px; font-weight: 700; letter-spacing: -.02em; text-shadow: 0 2px 20px rgb(0 0 0 / 50%); padding: 0 120px; line-height: 1.25; }
+.caption small { display: block; font-size: 19px; font-weight: 500; color: #c7d2fe; margin-top: 8px; }
+.phone { position: absolute; width: 270px; height: 520px; border-radius: 40px; padding: 11px; background: #05060f; box-shadow: 0 30px 80px rgb(0 0 0 / 55%), inset 0 0 0 2px #2c3157; }
+.screen { width: 100%; height: 100%; border-radius: 30px; background: #fff; color: #12152a; overflow: hidden; padding: 12px 14px; }
+.sbar { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; padding: 2px 6px 8px; }
+.sbar .m { color: #0c8a5f; } .sbar .m.off { color: #a65c00; }
+.appname { font-weight: 800; font-size: 18px; margin: 4px 2px 10px; }
+.search { height: 42px; border-radius: 12px; border: 2px solid #4f46e5; display: flex; align-items: center; gap: 8px; padding: 0 10px; font-size: 14.5px; box-shadow: 0 0 0 4px #eef0ff; }
+.caret { width: 2px; height: 17px; background: #4f46e5; display: inline-block; }
+.meta { font-size: 11.5px; font-weight: 650; color: #0c8a5f; margin: 9px 2px; min-height: 16px; }
+.meta.bad { color: #d12d4f; }
+.row { display: grid; grid-template-columns: 34px 1fr auto; gap: 9px; align-items: center; padding: 8px 2px; border-bottom: 1px solid #eceef5; }
+.row .t { width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 14px; }
+.row b { display: block; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row span { font-size: 11px; color: #646b84; }
+.row .p { font-weight: 800; font-size: 12.5px; color: #12152a; border-radius: 6px; padding: 2px 4px; }
+.spinner { width: 34px; height: 34px; border-radius: 50%; border: 4px solid #e4e7f0; border-top-color: #4f46e5; margin: 70px auto 14px; }
+.center-msg { text-align: center; font-size: 13px; color: #646b84; font-weight: 600; }
+.node { position: absolute; display: grid; place-items: center; text-align: center; }
+.card { background: rgb(255 255 255 / 6%); border: 1.5px solid rgb(255 255 255 / 16%); border-radius: 20px; backdrop-filter: blur(6px); }
+.lbl { font-weight: 750; font-size: 20px; margin-top: 14px; }
+.sub { font-size: 14px; color: #a5b4fc; margin-top: 4px; }
+.core { width: 150px; height: 150px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #a5a0ff, #4f46e5 65%); box-shadow: 0 0 80px #6d63ff; display: grid; place-items: center; }
+.mini { width: 74px; height: 128px; border-radius: 16px; background: #fff; box-shadow: 0 10px 30px rgb(0 0 0 / 40%); padding: 14px 10px; }
+.mini i { display: block; height: 7px; border-radius: 4px; background: #d8dbea; margin-bottom: 8px; }
+.mini i:first-child { background: #4f46e5; width: 70%; }
+.badge { position: absolute; padding: 12px 18px; border-radius: 16px; font-weight: 800; font-size: 20px; background: #e4f6ee; color: #0c8a5f; box-shadow: 0 10px 40px rgb(0 0 0 / 35%); }
+.badge small { display: block; font-size: 13px; font-weight: 600; }
+.pk { position: absolute; width: 14px; height: 14px; border-radius: 50%; background: #9f9aff; box-shadow: 0 0 18px #9f9aff; }
+.console { position: absolute; width: 470px; padding: 22px; color: #12152a; background: #fff; border-radius: 18px; box-shadow: 0 30px 80px rgb(0 0 0 / 45%); }
+.console h4 { font-size: 13px; color: #646b84; text-transform: uppercase; letter-spacing: .07em; margin-bottom: 12px; }
+.crow { display: grid; grid-template-columns: 1fr 90px; padding: 12px; border-radius: 10px; font-size: 15px; align-items: center; }
+.crow.hl { background: #eef0ff; }
+.price-edit { font-weight: 800; border: 2px solid #4f46e5; border-radius: 8px; padding: 4px 8px; text-align: right; }
+.final { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; }
+.final h1 { font-size: 64px; letter-spacing: -.035em; font-weight: 850; line-height: 1.05; margin-top: 26px; }
+.final p { font-size: 22px; color: #c7d2fe; margin-top: 18px; }
+.final .pill { display: inline-block; margin-top: 30px; padding: 12px 24px; border-radius: 999px; background: #fff; color: #312e81; font-weight: 800; font-size: 19px; }
+.grad { background: linear-gradient(100deg, #a5a0ff, #5ab4ff, #3ee0b5); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.side { position: absolute; width: 480px; }
+.side h2 { font-size: 40px; font-weight: 800; letter-spacing: -.03em; line-height: 1.1; }
+.side p { font-size: 20px; color: #c7d2fe; margin-top: 16px; line-height: 1.45; }
+</style></head><body>
+<div class="bg"><div class="blob" id="b1" style="width:620px;height:620px;background:#4f46e5"></div><div class="blob" id="b2" style="width:520px;height:520px;background:#0f9b84"></div><div class="blob" id="b3" style="width:420px;height:420px;background:#8b5cf6"></div></div>
+<div class="brand" id="brand"><svg viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#4f46e5"/><g fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><circle cx="30" cy="30" r="13"/><path d="M39.5 39.5 48 48"/></g><g fill="#fff"><circle cx="24" cy="26" r="2.6"/><circle cx="34" cy="24" r="2.6"/><circle cx="30" cy="35" r="2.6"/></g></svg>Quanta</div>
+
+<!-- 1: the problem -->
+<div class="layer" id="s1">
+  <div class="phone" style="left:200px;top:70px"><div class="screen">
+    <div class="sbar"><span>9:41</span><span class="m" id="s1-net">▮▮▯ 4G</span></div>
+    <div class="appname">Your shop app</div>
+    <div class="search"><span id="s1-q"></span><span class="caret"></span></div>
+    <div class="spinner" id="s1-spin"></div>
+    <div class="center-msg" id="s1-msg">Searching…</div>
+  </div></div>
+  <div class="side" style="left:620px;top:200px"><h2>Most apps send every search to a server.</h2><p id="s1-p">Your customer waits for each answer, and with a weak signal they get nothing at all.</p></div>
+</div>
+
+<!-- 2: how quanta works -->
+<div class="layer" id="s2">
+  <div class="node card" style="left:110px;top:200px;width:220px;height:220px"><div><div style="font-size:54px">🏪</div><div class="lbl">Your business</div><div class="sub">products · articles</div></div></div>
+  <div class="node" style="left:565px;top:195px"><div><div class="core" id="core"><svg width="70" height="70" viewBox="0 0 64 64"><g fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><circle cx="30" cy="30" r="13"/><path d="M39.5 39.5 48 48"/></g></svg></div><div class="lbl">Quanta Cloud</div></div></div>
+  <div class="mini" style="position:absolute;left:1000px;top:90px"><i></i><i></i><i></i><i></i></div>
+  <div class="mini" style="position:absolute;left:1000px;top:260px"><i></i><i></i><i></i><i></i></div>
+  <div class="mini" style="position:absolute;left:1000px;top:430px"><i></i><i></i><i></i><i></i></div>
+  <div id="s2-pk"></div>
+</div>
+
+<!-- 3 + 4: searching on the phone, then offline -->
+<div class="layer" id="s3">
+  <div class="phone" style="left:505px;top:60px"><div class="screen">
+    <div class="sbar"><span>9:41</span><span class="m" id="s3-net">▮▮▮ 5G</span></div>
+    <div class="appname">Trailgear</div>
+    <div class="search"><span id="s3-q"></span><span class="caret"></span></div>
+    <div class="meta" id="s3-meta"></div>
+    <div id="s3-rows"></div>
+  </div></div>
+  <div class="badge" id="s3-badge" style="left:820px;top:170px">⚡ 1.4 ms<small>answered on this phone</small></div>
+  <div class="badge" id="s4-badge" style="left:820px;top:280px;background:#fff3df;color:#a65c00">✈ No signal<small>search still works</small></div>
+</div>
+
+<!-- 5: updates -->
+<div class="layer" id="s5">
+  <div class="console" style="left:90px;top:170px">
+    <h4>Quanta console · products</h4>
+    <div class="crow hl"><span><b>Trailblazer Hiking Boots</b></span><span class="price-edit" id="s5-price">$129</span></div>
+    <div class="crow"><span>Rain Boots</span><span style="text-align:right;font-weight:700">$49</span></div>
+    <div class="crow"><span>Merino Hiking Socks</span><span style="text-align:right;font-weight:700">$19</span></div>
+  </div>
+  <div class="phone" style="left:880px;top:60px"><div class="screen">
+    <div class="sbar"><span>9:42</span><span class="m">▮▮▮ 5G</span></div>
+    <div class="appname">Trailgear</div>
+    <div class="search"><span>boots for wet hikes</span></div>
+    <div class="meta" id="s5-meta">● Up to date</div>
+    <div class="row"><span class="t" style="background:#6d63ff">T</span><div><b>Trailblazer Hiking Boots</b><span>Waterproof · ankle support</span></div><span class="p" id="s5-phone-price">$129</span></div>
+    <div class="row"><span class="t" style="background:#22b8a0">R</span><div><b>Rain Boots</b><span>Waterproof rubber</span></div><span class="p">$49</span></div>
+    <div class="row"><span class="t" style="background:#f0a540">M</span><div><b>Merino Hiking Socks</b><span>Stay dry, no odor</span></div><span class="p">$19</span></div>
+  </div></div>
+  <div class="pk" id="s5-pk"></div>
+</div>
+
+<!-- 6: end card -->
+<div class="layer" id="s6"><div class="final"><div>
+  <svg width="96" height="96" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#4f46e5"/><g fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><circle cx="30" cy="30" r="13"/><path d="M39.5 39.5 48 48"/></g><g fill="#fff"><circle cx="24" cy="26" r="2.6"/><circle cx="34" cy="24" r="2.6"/><circle cx="30" cy="35" r="2.6"/></g></svg>
+  <h1>Search that works<br><span class="grad">inside your app</span>, even offline.</h1>
+  <p>Quanta · open source · free during beta</p>
+  <span class="pill">Try the live demo on the website</span>
+</div></div></div>
+
+<div class="caption" id="cap"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const clamp = (x) => Math.max(0, Math.min(1, x));
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+const ease = (x) => x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+// Scene windows [start, end] in seconds, with 0.5 s cross-fades.
+const S = { s1: [0, 6], s2: [6, 12.5], s3: [12.5, 24.5], s5: [24.5, 30], s6: [30, 34] };
+const CAPS = [
+  [0.4, 6, "Most apps make customers wait for search.", "And without signal, search simply fails."],
+  [6.2, 12.5, "Quanta copies your catalogue into your app.", "One master copy in the cloud, a synced copy on every phone."],
+  [12.7, 18.6, "Customers search by meaning, instantly.", "Results come from the phone itself, as they type."],
+  [18.6, 24.5, "No signal? Search still works.", "Subway, plane, store basement: the data is on the device."],
+  [24.7, 30, "Change something once. Every app updates.", "Only the changes are sent, in the background."],
+];
+const typed = (text, t, a, speed = 14) => text.slice(0, Math.floor(clamp((t - a) * speed / text.length) * text.length));
+const ROWS3 = [["T", "Trailblazer Hiking Boots", "Waterproof · ankle support", "$129", "#6d63ff"], ["R", "Rain Boots", "Waterproof rubber", "$49", "#22b8a0"], ["M", "Merino Hiking Socks", "Stay dry, no odor", "$19", "#f0a540"], ["P", "Packable Rain Jacket", "Waterproof shell", "$99", "#e2557a"]];
+const ROWS4 = [["D", "Down Sleeping Bag", "Comfort to −5 °C", "$189", "#3b82f6"], ["I", "Insulated Parka", "Hooded, windproof", "$240", "#8b5cf6"], ["M", "Merino Base Layer", "Warm, breathable", "$79", "#f0a540"], ["F", "Fleece Camp Blanket", "Packs small", "$39", "#22b8a0"]];
+const rows = (list, prog) => list.map((r, k) => {
+  const p = ease(clamp(prog * 4 - k * 0.6));
+  return `<div class="row" style="opacity:${p};transform:translateY(${(1 - p) * 12}px)"><span class="t" style="background:${r[4]}">${r[0]}</span><div><b>${r[1]}</b><span>${r[2]}</span></div><span class="p">${r[3]}</span></div>`;
+}).join("");
+const bez = (p0, p1, p2, p3, f) => { const u = 1 - f; return u*u*u*p0 + 3*u*u*f*p1 + 3*u*f*f*p2 + f*f*f*p3; };
+
+function render(t) {
+  // background drift
+  $("b1").style.transform = `translate(${-120 + Math.sin(t / 5) * 80}px, ${-160 + Math.cos(t / 6) * 60}px)`;
+  $("b2").style.transform = `translate(${820 + Math.cos(t / 7) * 90}px, ${300 + Math.sin(t / 5) * 70}px)`;
+  $("b3").style.transform = `translate(${460 + Math.sin(t / 4) * 120}px, ${-60 + Math.cos(t / 8) * 90}px)`;
+  for (const [id, [a, b]] of Object.entries(S)) $(id).style.opacity = Math.min(seg(t, a, a + 0.5), 1 - seg(t, b - 0.4, b));
+  $("brand").style.opacity = t > 29.6 ? 1 - seg(t, 29.6, 30.1) : 0.9;
+
+  const c = CAPS.find(([a, b]) => t >= a && t < b);
+  const cap = $("cap");
+  if (c) { cap.innerHTML = `${c[2]}<small>${c[3]}</small>`; cap.style.opacity = Math.min(seg(t, c[0], c[0] + 0.4), 1 - seg(t, c[1] - 0.35, c[1])); cap.style.transform = `translateY(${(1 - seg(t, c[0], c[0] + 0.4)) * 10}px)`; }
+  else cap.style.opacity = 0;
+
+  // 1: spinner, then failure
+  $("s1-q").textContent = typed("running shoes", t, 0.6);
+  $("s1-spin").style.transform = `rotate(${t * 400}deg)`;
+  const failed = t > 3.6;
+  $("s1-spin").style.opacity = t < 1.6 ? 0 : failed ? 0 : 1;
+  $("s1-msg").textContent = t < 1.6 ? "" : failed ? "⚠ No connection. Try again." : "Searching…";
+  $("s1-msg").style.color = failed ? "#d12d4f" : "";
+  $("s1-net").textContent = failed ? "▯▯▯ No signal" : "▮▮▯ 4G";
+  $("s1-net").className = "m" + (failed ? " off" : "");
+
+  // 2: packets from business -> cloud -> phones
+  const pk = [];
+  const P1 = [[330, 310], [420, 310], [520, 290], [565, 270]];
+  const targets = [[1000, 154], [1000, 324], [1000, 494]];
+  for (let k = 0; k < 4; k++) {
+    const f = ((t - 6.6) * 0.7 + k / 4) % 1;
+    if (t > 6.6 && t < 12.2) pk.push([bez(P1[0][0], P1[1][0], P1[2][0], P1[3][0], f), bez(P1[0][1], P1[1][1], P1[2][1], P1[3][1], f), Math.sin(f * Math.PI)]);
+  }
+  for (let k = 0; k < 6; k++) {
+    const f = ((t - 8) * 0.6 + k / 6) % 1, [tx, ty] = targets[k % 3];
+    if (t > 8 && t < 12.2) pk.push([bez(715, 820, 900, tx, f), bez(270, 270, ty, ty, f), Math.sin(f * Math.PI)]);
+  }
+  $("s2-pk").innerHTML = pk.map(([x, y, o]) => `<div class="pk" style="left:${x - 7}px;top:${y - 7}px;opacity:${o}"></div>`).join("");
+  $("core").style.transform = `scale(${1 + Math.sin(t * 3) * 0.03})`;
+
+  // 3 + 4: type, results, then offline and a second query
+  const second = t > 18.6;
+  const q = second ? "warm gear for camping" : "boots for wet hikes";
+  const qa = second ? 19.6 : 13.2;
+  const first = "boots for wet hikes";
+  const text = second && t < 19.6 ? first.slice(0, Math.round(first.length * (1 - seg(t, 18.7, 19.4)))) : typed(q, t, qa);
+  $("s3-q").textContent = text;
+  const doneAt = qa + q.length / 14;
+  const prog = seg(t, doneAt, doneAt + 0.7);
+  $("s3-rows").innerHTML = t > doneAt && !(second && t < doneAt) ? rows(second ? ROWS4 : ROWS3, prog) : "";
+  $("s3-meta").textContent = t > doneAt ? `● ${second ? "Offline" : "Online"} · searched 4,812 products here · ${second ? "1.6" : "1.4"} ms` : "";
+  $("s3-net").textContent = second ? "✈ Airplane mode" : "▮▮▮ 5G";
+  $("s3-net").className = "m" + (second ? " off" : "");
+  $("s3-badge").style.opacity = second ? 1 - seg(t, 18.6, 19) : seg(t, doneAt + 0.3, doneAt + 0.8);
+  $("s4-badge").style.opacity = second ? seg(t, doneAt + 0.3, doneAt + 0.8) : 0;
+  $("s4-badge").style.transform = `translateY(${(1 - seg(t, doneAt + 0.3, doneAt + 0.8)) * 10}px)`;
+
+  // 5: price change flows to the phone
+  const changed = t > 26.2;
+  $("s5-price").textContent = changed ? "$119" : t > 25.6 ? "$1" : "$129";
+  const f = seg(t, 26.6, 28);
+  $("s5-pk").style.opacity = f > 0 && f < 1 ? 1 : 0;
+  $("s5-pk").style.left = `${bez(560, 700, 760, 900, f) - 7}px`;
+  $("s5-pk").style.top = `${bez(232, 150, 280, 312, f) - 7}px`;
+  const arrived = t > 28;
+  const pp = $("s5-phone-price");
+  pp.textContent = arrived ? "$119" : "$129";
+  pp.style.background = arrived ? `rgba(12,138,95,${0.25 * (1 - seg(t, 28.6, 29.6))})` : "transparent";
+  $("s5-meta").textContent = arrived ? "↻ 1 change synced · up to date" : "● Up to date";
+
+  // 6: end card zoom
+  $("s6").style.transform = `scale(${0.96 + 0.04 * ease(seg(t, 30, 31))})`;
+}
+window.render = render;
+window.DURATION = 34;
+render(0);
+</script></body></html>

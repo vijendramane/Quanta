@@ -1,0 +1,45 @@
+[package]
+name = "quanta-server"
+description = "Quanta Cloud: multi-tenant server, sync and console API for the Quanta vector database"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[[bin]]
+name = "quanta-server"
+path = "src/main.rs"
+
+[dependencies]
+argon2 = "0.5"
+axum = { version = "0.8", features = ["macros"] }
+base64 = "0.23.1"
+bytes = "1.12.2"
+clap = { version = "4.6.10", features = ["derive", "env"] }
+csv = "1.4.0"
+figment = { version = "0.10.19", features = ["toml", "env"] }
+futures-util = "0.3.34"
+hex = "0.4.3"
+lettre = { version = "0.11.26", default-features = false, features = ["tokio1", "tokio1-rustls-tls", "smtp-transport", "builder", "hostname", "pool"] }
+parking_lot = "0.13.0"
+quanta = { path = "../quanta" }
+rand = "0.8"
+reqwest = { version = "0.13.5", default-features = false, features = ["json", "rustls", "form", "http2"] }
+rusqlite = { version = "0.44.0", features = ["bundled"] }
+serde = { workspace = true, features = ["derive"] }
+serde_json.workspace = true
+sha2 = "0.11.3"
+subtle = "2.6.1"
+time = { version = "0.3.55", features = ["serde", "formatting", "parsing", "macros"] }
+tokio = { version = "1.54.2", features = ["full"] }
+tower = { version = "0.5", features = ["util"] }
+tower-http = { version = "0.6", features = ["cors", "trace", "limit", "compression-gzip", "fs", "set-header", "request-id", "timeout", "catch-panic"] }
+tracing = "0.1.44"
+tracing-subscriber = { version = "0.3.23", features = ["json", "env-filter", "fmt"] }
+url = { version = "2.5.9", features = ["serde"] }
+uuid = { version = "1.29.3", features = ["v4", "v7"] }
+
+[dev-dependencies]
+http-body-util = "0.1.5"
+tempfile = "3.27.0"

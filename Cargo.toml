@@ -1,9 +1,9 @@
 [workspace]
 resolver = "3"
-members = ["crates/quanta", "crates/quanta-wasm", "crates/quanta-python"]
+members = ["crates/quanta", "crates/quanta-server", "crates/quanta-wasm", "crates/quanta-python"]
 # The bindings need their own toolchains (wasm-bindgen / maturin), so plain
 # `cargo build` and `cargo test` only touch the core library by default.
-default-members = ["crates/quanta"]
+default-members = ["crates/quanta", "crates/quanta-server"]
 
 [workspace.package]
 version = "0.1.0"

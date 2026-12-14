@@ -1,0 +1,20 @@
+# Caddy obtains and renews a TLS certificate for QUANTA_DOMAIN automatically.
+# The DNS A/AAAA record of the domain must point at this server, and ports 80 and 443 must be open.
+{
+	email {$ACME_EMAIL}
+}
+
+{$QUANTA_DOMAIN} {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+	}
+	reverse_proxy quanta:8080 {
+		# Large imports and snapshot downloads.
+		transport http {
+			read_timeout 10m
+			write_timeout 10m
+		}
+	}
+}

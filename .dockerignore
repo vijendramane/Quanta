@@ -1,0 +1,16 @@
+# Keep the build context small: only sources the image needs.
+target
+**/node_modules
+**/dist
+**/*.tsbuildinfo
+.git
+Quanta.zip
+docs
+web
+examples
+apps/website
+packages
+**/*.qdb
+**/*.qdb.wal
+**/__pycache__
+.venv

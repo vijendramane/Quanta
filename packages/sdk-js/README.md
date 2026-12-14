@@ -131,7 +131,7 @@ const local = await quanta.sync("products", { storage: new FileStorage("./.quant
 Every failure is a `QuantaError` with these fields:
 
 - `status`: the HTTP status, or 0 if the request never reached the server.
-- `code`: for example `unauthorized`, `forbidden`, `not_found`, `bad_request`, `limit_exceeded`, `rate_limited`, `embedding_failed`, `network_error`, `timeout`, `offline` or `invalid_argument`.
+- `code`: for example `unauthorized`, `forbidden`, `not_found`, `invalid_request`, `limit_exceeded`, `rate_limited`, `embedding_failed`, `network_error`, `timeout`, `offline` or `invalid_argument`.
 - `message`: a readable explanation.
 - `retryable`: whether trying again later can succeed.
 

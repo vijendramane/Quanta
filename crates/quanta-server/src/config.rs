@@ -24,6 +24,7 @@ pub struct Config {
     pub sync: SyncConfig,
     pub log: LogConfig,
     pub metrics: MetricsConfig,
+    pub backup: BackupConfig,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -50,6 +51,29 @@ pub struct ServerConfig {
     pub website_url: String,
     /// Support address shown in the Console (empty: not shown).
     pub support_email: String,
+}
+
+/// Automatic backups taken by the running server (consistent, no downtime).
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct BackupConfig {
+    /// Directory for backups; each run creates `quanta-backup-YYYYMMDD-HHMMSS` inside it.
+    /// Unset: automatic backups are off.
+    pub dir: Option<PathBuf>,
+    /// Hours between backups.
+    pub interval_hours: u64,
+    /// How many backups to keep (older ones are deleted).
+    pub keep: usize,
+}
+
+impl Default for BackupConfig {
+    fn default() -> Self {
+        BackupConfig {
+            dir: None,
+            interval_hours: 24,
+            keep: 7,
+        }
+    }
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -362,7 +386,9 @@ impl Config {
         }
         fig = fig.merge(
             Env::prefixed("QUANTA_")
-                .ignore(&["CONFIG"])
+                // Not server options: the config file path, and settings the Docker Compose
+                // setup reads from the same .env file.
+                .ignore(&["CONFIG", "DOMAIN", "IMAGE"])
                 .split("__")
                 .map(|k| k.as_str().to_ascii_lowercase().into()),
         );
@@ -380,6 +406,9 @@ impl Config {
         }
         if self.server.public_url.ends_with('/') {
             return Err("server.public_url must not end with '/'".into());
+        }
+        if self.backup.interval_hours == 0 || self.backup.keep == 0 {
+            return Err("backup.interval_hours and backup.keep must be at least 1".into());
         }
         if self.auth.password_min_length < 8 {
             return Err("auth.password_min_length must be at least 8".into());

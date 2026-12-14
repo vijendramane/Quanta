@@ -3,7 +3,8 @@
 //! ```text
 //! quanta-server serve  [--config quanta.toml]     run the server
 //! quanta-server check-config [--config ...]        validate configuration and exit
-//! quanta-server backup --out DIR [--config ...]   consistent copy of all data
+//! quanta-server backup --out DIR [--config ...]   copy of all data (stopped server)
+//! quanta-server healthcheck [--config ...]         exit 0 if the local server is healthy
 //! ```
 
 use clap::{Parser, Subcommand};
@@ -28,13 +29,15 @@ enum Command {
     Serve,
     /// Validate the configuration and print it (secrets redacted).
     CheckConfig,
-    /// Write a consistent backup of the metadata database and every collection to DIR.
-    /// Safe while the server is running only if it is run *inside* the server process via
-    /// `docker exec`; otherwise stop the server first.
+    /// Write a backup of the metadata database and every collection to DIR, for a server
+    /// that is stopped. A running server makes its own backups: set `backup.dir`.
     Backup {
         #[arg(long)]
         out: PathBuf,
     },
+    /// Ask the server on this machine for `/healthz`; exit 0 when it answers 200
+    /// (for container health checks, which have no curl).
+    Healthcheck,
 }
 
 fn main() {
@@ -46,7 +49,9 @@ fn main() {
             std::process::exit(2);
         }
     };
-    init_logging(&cfg);
+    if !matches!(cli.command, Some(Command::Healthcheck)) {
+        init_logging(&cfg);
+    }
     let result = match cli.command.unwrap_or(Command::Serve) {
         Command::Serve => serve(cfg),
         Command::CheckConfig => {
@@ -60,6 +65,7 @@ fn main() {
             Ok(())
         }
         Command::Backup { out } => backup(cfg, out),
+        Command::Healthcheck => healthcheck(&cfg),
     };
     if let Err(e) = result {
         tracing::error!("{e}");
@@ -158,10 +164,15 @@ async fn maintenance(state: quanta_server::state::AppState) {
         n += 1;
         let st = state.clone();
         let hourly = n.is_multiple_of(120);
+        // Check for a due backup 30 s after start and then every 10 minutes.
+        let backup_check = n % 20 == 2;
         let r = tokio::task::spawn_blocking(move || {
             st.usage.flush(&st.db);
             st.store.maintain(false);
             st.rate.sweep();
+            if backup_check && let Err(e) = quanta_server::backup::run_if_due(&st) {
+                tracing::error!("automatic backup failed: {e}");
+            }
             if hourly {
                 st.store.prune_tombstones();
                 let _ = st.db.call_blocking(|c| {
@@ -203,27 +214,35 @@ async fn shutdown_signal() {
 }
 
 fn backup(cfg: Config, out: PathBuf) -> Result<(), String> {
-    if out.exists()
-        && std::fs::read_dir(&out)
-            .map(|mut d| d.next().is_some())
-            .unwrap_or(false)
-    {
-        return Err(format!(
-            "{} is not empty; choose a new directory",
-            out.display()
-        ));
-    }
-    std::fs::create_dir_all(out.join("collections")).map_err(|e| e.to_string())?;
     let state = App::new(cfg)?;
-    state
-        .db
-        .backup_to(&out.join("quanta.sqlite3"))
-        .map_err(|e| e.message)?;
-    let n = state
-        .store
-        .backup_to(&out.join("collections"))
-        .map_err(|e| e.message)?;
+    let n = quanta_server::backup::write(&state, &out)?;
     state.store.close_all();
     println!("backup written to {} ({n} collections)", out.display());
     Ok(())
+}
+
+fn healthcheck(cfg: &Config) -> Result<(), String> {
+    use std::io::{Read, Write};
+    let mut addr = cfg.server.bind;
+    if addr.ip().is_unspecified() {
+        addr.set_ip(if addr.is_ipv4() {
+            std::net::Ipv4Addr::LOCALHOST.into()
+        } else {
+            std::net::Ipv6Addr::LOCALHOST.into()
+        });
+    }
+    let timeout = Duration::from_secs(3);
+    let mut s = std::net::TcpStream::connect_timeout(&addr, timeout)
+        .map_err(|e| format!("cannot connect to {addr}: {e}"))?;
+    s.set_read_timeout(Some(timeout)).ok();
+    s.write_all(b"GET /healthz HTTP/1.0\r\nHost: localhost\r\n\r\n")
+        .map_err(|e| e.to_string())?;
+    let mut buf = [0u8; 64];
+    let n = s.read(&mut buf).map_err(|e| e.to_string())?;
+    let line = String::from_utf8_lossy(&buf[..n]);
+    if line.starts_with("HTTP/1.1 200") || line.starts_with("HTTP/1.0 200") {
+        Ok(())
+    } else {
+        Err(format!("unhealthy: {}", line.lines().next().unwrap_or("")))
+    }
 }

@@ -1,0 +1,107 @@
+# Quanta Cloud configuration.
+#
+# Every option is shown with its default value. Uncomment what you change.
+# Environment variables override this file: QUANTA_<SECTION>__<KEY>, for example
+# QUANTA_SERVER__PUBLIC_URL or QUANTA_AUTH__GITHUB__CLIENT_SECRET. Keep secrets in .env.
+# Check a configuration with:  docker compose run --rm quanta check-config
+
+[server]
+# bind = "0.0.0.0:8080"
+# External base URL, no trailing slash. Set from QUANTA_DOMAIN by docker-compose.yml.
+# public_url = "http://localhost:8080"
+# console_dir = "/app/console"           # set by the Docker image
+# trust_proxy_headers = false            # true behind Caddy/nginx (set by docker-compose.yml)
+# max_body_bytes = 16777216              # 16 MiB per API request
+# max_import_bytes = 209715200           # 200 MiB per Console import
+# request_timeout_secs = 120
+# docs_url = "https://vijendramane.github.io/Quanta/docs/"
+# website_url = "https://vijendramane.github.io/Quanta/"
+# support_email = ""
+
+[storage]
+# data_dir = "/data"                     # set by the Docker image
+# sync_writes = true                     # fsync before answering writes
+# checkpoint_interval_secs = 300
+# compact_deleted_ratio = 0.25
+# idle_close_secs = 3600
+
+[auth]
+# allow_signup = true                    # false: only existing users can sign in
+# require_email_verification = true
+# password_min_length = 10
+# session_ttl_hours = 720
+# allowed_email_domains = []             # e.g. ["mycompany.com"]
+
+# Google and GitHub sign-in: set the client ID and secret in .env (see .env.example).
+
+[email]
+# mode = "log"                           # "smtp" to send real emails
+# from = "Quanta <no-reply@localhost>"
+# smtp_url = ""                          # put it in .env as QUANTA_EMAIL__SMTP_URL
+
+[limits]
+# max_projects_per_user = 10
+# max_collections_per_project = 25
+# max_records_per_collection = 2000000
+# max_storage_bytes_per_project = 10737418240   # 10 GiB
+# max_keys_per_project = 50
+# max_batch_records = 1000
+# max_k = 1000
+# max_dimension = 4096
+# max_text_bytes = 32768
+# max_metadata_bytes = 65536
+# api_requests_per_minute = 1200         # per API key
+# auth_requests_per_minute = 20          # per client address
+
+[sync]
+# max_changes_per_page = 500
+# tombstone_retention_days = 30          # devices offline longer re-download the snapshot
+
+[log]
+# format = "json"                        # "pretty" for development
+# level = "info,tower_http=info"
+
+[metrics]
+# enabled = true
+# token = ""                             # put it in .env as QUANTA_METRICS__TOKEN
+
+[backup]
+# Automatic backups while the server runs. docker-compose.yml sets dir = "/backups"
+# (the quanta-backups volume). Copy them off the server: see the self-hosting guide.
+# dir = "/backups"
+# interval_hours = 24
+# keep = 7
+
+[embedding]
+# Provider used for collections created with embedding "default".
+# default_provider = "builtin"
+
+# Listing providers replaces the built-in list, so keep "builtin" when you add others.
+# [[embedding.providers]]
+# name = "builtin"
+# kind = "hash"
+# dimensions = 512
+# label = "Built-in keyword embedder (offline, no model)"
+
+# Self-hosted model from the optional `embeddings` container
+# (docker compose --profile embeddings up -d):
+# [[embedding.providers]]
+# name = "semantic"
+# kind = "openai"
+# label = "BGE small (self-hosted)"
+# base_url = "http://embeddings:80/v1"
+# model = "BAAI/bge-small-en-v1.5"
+# dimensions = 384
+# query_prefix = "Represent this sentence for searching relevant passages: "
+
+# OpenAI (or any OpenAI-compatible API):
+# [[embedding.providers]]
+# name = "openai-small"
+# kind = "openai"
+# label = "OpenAI text-embedding-3-small"
+# base_url = "https://api.openai.com/v1"
+# model = "text-embedding-3-small"
+# dimensions = 1536
+# api_key_env = "OPENAI_API_KEY"
+# batch_size = 64
+# timeout_secs = 30

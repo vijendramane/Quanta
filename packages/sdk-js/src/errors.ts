@@ -4,7 +4,7 @@ export class QuantaError extends Error {
   readonly status: number;
   /**
    * Machine-readable code. Server codes (`unauthorized`, `forbidden`, `not_found`,
-   * `bad_request`, `limit_exceeded`, `rate_limited`, `embedding_failed`, ...) are passed
+   * `invalid_request`, `limit_exceeded`, `rate_limited`, `embedding_failed`, ...) are passed
    * through; the SDK adds `network_error`, `timeout`, `offline` and `invalid_argument`.
    */
   readonly code: string;

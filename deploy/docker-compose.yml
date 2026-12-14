@@ -1,0 +1,69 @@
+# Production deployment of Quanta Cloud on one server: Quanta + Caddy (automatic HTTPS).
+#
+#   cp .env.example .env              # then edit: domain, email, secrets
+#   cp quanta.example.toml quanta.toml
+#   docker compose up -d --build
+#
+# Optional self-hosted semantic embeddings (needs ~1 GB RAM):
+#   docker compose --profile embeddings up -d
+# and enable the "semantic" provider in quanta.toml.
+#
+# Full guide: https://vijendramane.github.io/Quanta/docs/self-hosting.html
+
+name: quanta
+
+services:
+  quanta:
+    image: ${QUANTA_IMAGE:-quanta:local}
+    build:
+      context: ..
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      QUANTA_CONFIG: /etc/quanta/quanta.toml
+      QUANTA_SERVER__PUBLIC_URL: https://${QUANTA_DOMAIN:?set QUANTA_DOMAIN in .env}
+      QUANTA_SERVER__TRUST_PROXY_HEADERS: "true"
+      QUANTA_BACKUP__DIR: /backups
+    volumes:
+      - ./quanta.toml:/etc/quanta/quanta.toml:ro
+      - quanta-data:/data
+      - quanta-backups:/backups
+    expose:
+      - "8080"
+    # Not published on the host: only Caddy talks to it.
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      quanta:
+        condition: service_healthy
+    environment:
+      QUANTA_DOMAIN: ${QUANTA_DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in .env}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+  # Self-hosted embedding model with an OpenAI-compatible /v1/embeddings API.
+  embeddings:
+    profiles: ["embeddings"]
+    image: ghcr.io/huggingface/text-embeddings-inference:cpu-1.8
+    restart: unless-stopped
+    command: ["--model-id", "${EMBEDDING_MODEL:-BAAI/bge-small-en-v1.5}"]
+    volumes:
+      - embeddings-models:/data
+    expose:
+      - "80"
+
+volumes:
+  quanta-data:
+  quanta-backups:
+  caddy-data:
+  caddy-config:
+  embeddings-models:

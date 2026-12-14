@@ -843,34 +843,28 @@ impl Store {
     }
 
     /// Copy every collection file into `dir` (used by `quanta-server backup`).
+    /// Write a consistent image of every collection to `dir` (one `.qdb` file each).
+    /// Each image is taken under that collection's writer lock, so it is safe while the
+    /// server is serving traffic. Collections that were closed are opened for the copy and
+    /// closed again by the idle sweep.
     pub fn backup_to(&self, dir: &std::path::Path) -> ApiResult<usize> {
         std::fs::create_dir_all(dir)?;
-        self.maintain(true);
+        let all: Vec<CollectionInfo> = self.db.call_blocking(|c| {
+            let mut stmt = c.prepare(SELECT_COLLECTION)?;
+            let rows = stmt.query_map([], CollectionInfo::from_row)?;
+            Ok(rows.collect::<Result<Vec<_>, _>>()?)
+        })?;
         let mut n = 0;
-        for entry in std::fs::read_dir(self.cfg.collections_dir())? {
-            let entry = entry?;
-            let name = entry.file_name();
-            let name = name.to_string_lossy();
-            if name.ends_with(".qdb") {
-                let id = name.trim_end_matches(".qdb").to_string();
-                // Snapshot under the writer lock when open, otherwise copy the file and log.
-                let handle = self.open.lock().get(&id).cloned();
-                match handle {
-                    Some(h) => {
-                        let _w = h.writer.lock();
-                        let bytes = h.db.read().to_bytes()?;
-                        std::fs::write(dir.join(&*name), bytes)?;
-                    }
-                    None => {
-                        std::fs::copy(entry.path(), dir.join(&*name))?;
-                        let wal = wal_path(&entry.path());
-                        if wal.exists() {
-                            std::fs::copy(&wal, dir.join(format!("{name}.wal")))?;
-                        }
-                    }
-                }
-                n += 1;
-            }
+        for info in all {
+            let h = self.open_blocking(&info)?;
+            let bytes = {
+                let _w = h.writer.lock();
+                h.db.read().to_bytes()?
+            };
+            let tmp = dir.join(format!("{}.qdb.tmp", info.id));
+            std::fs::write(&tmp, &bytes)?;
+            std::fs::rename(&tmp, dir.join(format!("{}.qdb", info.id)))?;
+            n += 1;
         }
         Ok(n)
     }

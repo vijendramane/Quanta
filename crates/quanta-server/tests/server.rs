@@ -1371,14 +1371,71 @@ async fn data_survives_restart_and_crash_repair() {
         .json();
     assert_eq!(info["record_count"], 8);
 
-    // Backups.
-    let out = dir.path().join("backup");
-    std::fs::create_dir_all(out.join("collections")).unwrap();
-    s.state.db.backup_to(&out.join("quanta.sqlite3")).unwrap();
-    assert_eq!(
-        s.state.store.backup_to(&out.join("collections")).unwrap(),
-        1
+    // Manual backups refuse a non-empty directory.
+    let manual = dir.path().join("manual");
+    assert_eq!(quanta_server::backup::write(&s.state, &manual).unwrap(), 1);
+    assert!(quanta_server::backup::write(&s.state, &manual).is_err());
+    drop(s);
+
+    // Scheduled backups: one per interval, pruned to `keep`, restorable.
+    let backups = dir.path().join("backups");
+    let mut cfg = config(dir.path());
+    cfg.backup.dir = Some(backups.clone());
+    cfg.backup.keep = 1;
+    let s = Server::new(cfg);
+    let first = quanta_server::backup::run_if_due(&s.state)
+        .unwrap()
+        .expect("first backup is due");
+    assert!(first.join("manifest.json").exists());
+    assert!(
+        quanta_server::backup::run_if_due(&s.state)
+            .unwrap()
+            .is_none(),
+        "not due again within the interval"
     );
+    // Make the existing backup look old, then the next run replaces it.
+    let old = std::fs::File::options()
+        .write(true)
+        .open(first.join("manifest.json"))
+        .unwrap();
+    old.set_modified(std::time::SystemTime::now() - std::time::Duration::from_secs(25 * 3600))
+        .unwrap();
+    drop(old);
+    std::thread::sleep(std::time::Duration::from_millis(1100)); // distinct timestamped name
+    let second = quanta_server::backup::run_if_due(&s.state)
+        .unwrap()
+        .expect("due after the interval");
+    assert_eq!(quanta_server::backup::list(&backups), vec![second.clone()]);
+    s.state.store.close_all();
+    drop(s);
+
+    // Restore into a fresh data directory and serve from it.
+    let restored = tempfile::tempdir().unwrap();
+    std::fs::copy(
+        second.join("quanta.sqlite3"),
+        restored.path().join("quanta.sqlite3"),
+    )
+    .unwrap();
+    std::fs::create_dir_all(restored.path().join("collections")).unwrap();
+    for f in std::fs::read_dir(second.join("collections")).unwrap() {
+        let f = f.unwrap();
+        std::fs::copy(
+            f.path(),
+            restored.path().join("collections").join(f.file_name()),
+        )
+        .unwrap();
+    }
+    let s = Server::new(config(restored.path()));
+    let r = s
+        .api(
+            &public,
+            Method::POST,
+            "/v1/collections/products/search",
+            Some(json!({"text": "water bottle", "k": 1})),
+        )
+        .await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.json());
+    assert_eq!(r.json()["results"][0]["id"], "p5");
 }
 
 /// A stand-in for an OpenAI-compatible embedding server: deterministic vectors, request

@@ -78,6 +78,7 @@ async fn list_collections(State(state): State<AppState>, key: ApiKey) -> ApiResu
 async fn create_collection(
     State(state): State<AppState>,
     key: ApiKey,
+    crate::auth::ClientIp(ip): crate::auth::ClientIp,
     Json(req): Json<CreateCollection>,
 ) -> ApiResult<(StatusCode, Json<Value>)> {
     key.require_secret()?;
@@ -93,7 +94,7 @@ async fn create_collection(
             None,
             "collection.create",
             &format!("{} (api key {})", info.name, key.id),
-            "",
+            &ip,
         )
         .await;
     Ok((StatusCode::CREATED, Json(json!(info))))
@@ -111,6 +112,7 @@ async fn get_collection(
 async fn delete_collection(
     State(state): State<AppState>,
     key: ApiKey,
+    crate::auth::ClientIp(ip): crate::auth::ClientIp,
     Path(name): Path<String>,
 ) -> ApiResult<StatusCode> {
     key.require_secret()?;
@@ -122,7 +124,7 @@ async fn delete_collection(
             None,
             "collection.delete",
             &format!("{name} (api key {})", key.id),
-            "",
+            &ip,
         )
         .await;
     Ok(StatusCode::NO_CONTENT)

@@ -2,6 +2,7 @@
 //! integration tests can drive the real router.
 
 pub mod auth;
+pub mod backup;
 pub mod config;
 pub mod db;
 pub mod embed;

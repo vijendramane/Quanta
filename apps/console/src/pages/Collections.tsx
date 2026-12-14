@@ -216,7 +216,7 @@ function CreateCollection({ onClose }: { onClose: () => void }) {
         {advanced && (
           <div className="grid cols-3">
             <TextInput label="Links per node (M)" type="number" placeholder="16" value={m} onChange={(e) => setM(e.target.value)} hint="More = better recall, more memory." />
-            <TextInput label="Search breadth (ef)" type="number" placeholder="64" value={efSearch} onChange={(e) => setEfSearch(e.target.value)} hint="More = more accurate, slower." />
+            <TextInput label="Search breadth (ef)" type="number" placeholder="128" value={efSearch} onChange={(e) => setEfSearch(e.target.value)} hint="More = more accurate, slower." />
             <Field label="Compression" hint="Shrinks vectors 8–32× once enough are stored.">
               <label className="check" style={{ marginTop: 8 }}>
                 <input type="checkbox" checked={compression} onChange={(e) => setCompression(e.target.checked)} /> Product quantization

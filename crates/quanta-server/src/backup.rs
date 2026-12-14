@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
 const PREFIX: &str = "quanta-backup-"; 
-
+ 
 /// Write a complete backup into `out` (created if needed; must be empty).
 /// Safe while the server is running when called from inside the server process.
 pub fn write(state: &AppState, out: &Path) -> Result<usize, String> {

@@ -14,3 +14,5 @@ __pycache__/
 .pytest_cache/
 node_modules/
 Quanta.zip
+/packages/sdk-js/wasm/
+/packages/*/dist/

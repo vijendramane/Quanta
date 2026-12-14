@@ -1,0 +1,52 @@
+{
+  "name": "quanta-sdk",
+  "version": "0.1.0",
+  "description": "Quanta SDK: sync a Quanta Cloud collection to the device and search it offline, or call the Quanta API from your backend.",
+  "license": "MIT OR Apache-2.0",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./node": {
+      "types": "./dist/node.d.ts",
+      "import": "./dist/node.js"
+    },
+    "./wasm/quanta_wasm_bg.wasm": "./wasm/quanta_wasm_bg.wasm"
+  },
+  "files": [
+    "dist",
+    "wasm",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "npm run build && node --test --test-concurrency=1 test/*.test.mjs"
+  },
+  "keywords": [
+    "vector-database",
+    "semantic-search",
+    "offline",
+    "edge",
+    "embeddings",
+    "wasm",
+    "quanta"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vijendramane/Quanta.git",
+    "directory": "packages/sdk-js"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.0",
+    "@types/node": "^22.0.0"
+  }
+}

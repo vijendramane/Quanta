@@ -285,10 +285,8 @@ async fn snapshot(
         HeaderValue::from_static("private, no-cache"),
     );
     h.insert("x-quanta-seq", hv(&seq.to_string()));
-    if let Some(spec) = &info.embedding
-        && let Ok(v) = serde_json::to_string(spec)
-    {
-        h.insert("x-quanta-embedding", hv(&v));
+    if let Some(spec) = &info.embedding {
+        h.insert("x-quanta-embedding", hv(&embedding_header(&state, spec)));
     }
     Ok(resp)
 }
@@ -319,6 +317,47 @@ async fn changes(
     Ok(Json(json!(page)))
 }
 
+/// The collection's embedding spec plus what a device needs to embed queries itself:
+/// `on_device` is true for the built-in hash embedder, with its optional `query_prefix`.
+fn embedding_header(state: &AppState, spec: &crate::embed::EmbeddingSpec) -> String {
+    let mut v = json!(spec);
+    if let Ok(p) = state.embedder.for_spec(spec) {
+        let on_device = p.config.kind == crate::config::ProviderKind::Hash;
+        v["on_device"] = json!(on_device);
+        if on_device && let Some(prefix) = &p.config.query_prefix {
+            v["query_prefix"] = json!(prefix);
+        }
+    }
+    ascii_json(&v.to_string())
+}
+
+/// Escape non-ASCII characters as `\uXXXX` so JSON survives an HTTP header.
+fn ascii_json(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    for c in s.chars() {
+        if c.is_ascii() {
+            out.push(c);
+        } else {
+            let mut buf = [0u16; 2];
+            for unit in c.encode_utf16(&mut buf) {
+                out.push_str(&format!("\\u{unit:04x}"));
+            }
+        }
+    }
+    out
+}
+
 fn hv(s: &str) -> HeaderValue {
     HeaderValue::from_str(s).unwrap_or_else(|_| HeaderValue::from_static(""))
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn ascii_json_escapes_non_ascii() {
+        let s = super::ascii_json(r#"{"p":"é😀"}"#);
+        assert!(s.is_ascii());
+        let v: serde_json::Value = serde_json::from_str(&s).unwrap();
+        assert_eq!(v["p"], "é😀");
+    }
 }

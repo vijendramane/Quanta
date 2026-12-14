@@ -8,11 +8,11 @@ use crate::state::AppState;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
-const PREFIX: &str = "quanta-backup-"; 
- 
+const PREFIX: &str = "quanta-backup-";
+
 /// Write a complete backup into `out` (created if needed; must be empty).
-/// Safe while the server is running when called from inside the server process. 
-pub fn write(state: &AppState, out: &Path) -> Result<usize, String> { 
+/// Safe while the server is running when called from inside the server process.
+pub fn write(state: &AppState, out: &Path) -> Result<usize, String> {
     if out.exists()
         && std::fs::read_dir(out)
             .map(|mut d| d.next().is_some())
@@ -39,7 +39,7 @@ pub fn write(state: &AppState, out: &Path) -> Result<usize, String> {
         "format": 1,
         "version": env!("CARGO_PKG_VERSION"),
         "created_at": crate::db::now(),
-        "collections": n, 
+        "collections": n,
     });
     std::fs::write(out.join("manifest.json"), manifest.to_string()).map_err(|e| e.to_string())?;
     Ok(n)

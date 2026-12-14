@@ -43,16 +43,16 @@ jobs:
           cache-to: type=gha,mode=max
       - name: Smoke test
         run: |
-          docker run -d --name q -p 8080:8080 quanta:test
+          docker run -d --name quanta-smoke -p 8080:8080 quanta:test
           for i in $(seq 1 30); do
-            [ "$(docker inspect -f '{{.State.Health.Status}}' q)" = healthy ] && break
+            [ "$(docker inspect -f '{{.State.Health.Status}}' quanta-smoke)" = healthy ] && break
             sleep 2
           done
-          docker inspect -f '{{.State.Health.Status}}' q | grep -qx healthy
+          docker inspect -f '{{.State.Health.Status}}' quanta-smoke | grep -qx healthy
           curl -fsS http://localhost:8080/readyz
           curl -fsS http://localhost:8080/ | grep -q "Quanta Console"
           curl -fsS http://localhost:8080/api/config | grep -q '"signup_enabled":true'
-          docker logs q
+          docker logs quanta-smoke
       - name: Push
         if: github.event_name != 'pull_request'
         uses: docker/build-push-action@v6

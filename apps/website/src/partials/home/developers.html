@@ -1,0 +1,45 @@
+<section id="developers">
+  <div class="wrap grid g2" style="align-items:center; gap:48px">
+    <div class="reveal">
+      <p class="eyebrow">For developers</p>
+      <h2 style="font-size:clamp(28px,4vw,38px)">Ten lines in your app. Two in your backend.</h2>
+      <p class="muted" style="margin-top:14px; font-size:18px">Install <code>quanta-sdk</code> and sync a collection with a publishable key. Your server writes with a secret key, or uses plain REST from any language.</p>
+      <div class="hero-cta"><a class="btn primary" href="{{base}}docs/quickstart.html">Read the quickstart</a><a class="btn" href="{{base}}docs/rest-api.html">REST API</a></div>
+    </div>
+    <div data-tabs class="reveal" style="--d:.1s">
+      <div class="code-tabs" role="tablist">
+        <button data-tab="app" role="tab">In your app</button>
+        <button data-tab="server" role="tab">On your server</button>
+        <button data-tab="curl" role="tab">cURL</button>
+      </div>
+      <pre class="code" data-panel="app"><code><span class="tok-k">import</span> { Quanta } <span class="tok-k">from</span> <span class="tok-s">"quanta-sdk"</span>;
+
+<span class="tok-k">const</span> quanta = <span class="tok-k">new</span> Quanta({
+  apiKey: <span class="tok-s">"qk_public_…"</span>,
+  baseUrl: <span class="tok-s">"{{apiUrl}}"</span>,
+});
+
+<span class="tok-c">// First launch downloads; later launches open instantly.</span>
+<span class="tok-k">const</span> products = <span class="tok-k">await</span> quanta.sync(<span class="tok-s">"products"</span>);
+
+<span class="tok-k">const</span> { results } = <span class="tok-k">await</span> products.search({
+  text: <span class="tok-s">"boots for wet hikes"</span>,
+  filter: { in_stock: <span class="tok-k">true</span>, price: { $lte: <span class="tok-s">150</span> } },
+});</code></pre>
+      <pre class="code" data-panel="server" hidden><code><span class="tok-k">const</span> quanta = <span class="tok-k">new</span> Quanta({
+  apiKey: process.env.QUANTA_SECRET_KEY,
+  baseUrl: <span class="tok-s">"{{apiUrl}}"</span>,
+});
+
+<span class="tok-k">await</span> quanta.collection(<span class="tok-s">"products"</span>).upsert([
+  { id: <span class="tok-s">"sku-1"</span>, text: <span class="tok-s">"Waterproof hiking boots"</span>,
+    metadata: { price: <span class="tok-s">129</span>, in_stock: <span class="tok-k">true</span> } },
+]);
+<span class="tok-c">// Every app picks this up at its next sync.</span></code></pre>
+      <pre class="code" data-panel="curl" hidden><code>curl {{apiUrl}}/v1/collections/products/search \
+  -H <span class="tok-s">"Authorization: Bearer qk_public_…"</span> \
+  -H <span class="tok-s">"Content-Type: application/json"</span> \
+  -d <span class="tok-s">'{"text": "boots for wet hikes", "k": 5}'</span></code></pre>
+    </div>
+  </div>
+</section>

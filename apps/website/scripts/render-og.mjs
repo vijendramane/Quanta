@@ -11,10 +11,11 @@ const icon = readFileSync(HERE + "src/assets/icon.svg", "utf8");
 const html = `<!doctype html><html><head><style>
   * { box-sizing: border-box; margin: 0 }
   body { width: 1200px; height: 630px; font-family: "Inter", "Segoe UI", system-ui, sans-serif; color: #fff;
-    background: radial-gradient(900px 500px at 85% 10%, #7c75ff 0%, transparent 60%), linear-gradient(135deg, #1e1b4b 0%, #312e81 55%, #4338ca 100%);
+    background: radial-gradient(700px 420px at 80% 0%, rgba(124,108,255,.75), transparent 60%), radial-gradient(600px 400px at 100% 100%, rgba(56,189,248,.35), transparent 60%), radial-gradient(500px 300px at 0% 100%, rgba(94,234,212,.18), transparent 60%), #05060e;
     padding: 72px 80px; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; position: relative }
   .brand { display: flex; align-items: center; gap: 18px; font-size: 40px; font-weight: 700; letter-spacing: -0.02em }
   .brand svg { width: 64px; height: 64px }
+  .g { background: linear-gradient(95deg, #c4b5fd, #818cf8 30%, #38bdf8 65%, #5eead4); -webkit-background-clip: text; background-clip: text; color: transparent }
   h1 { font-size: 66px; line-height: 1.06; letter-spacing: -0.03em; font-weight: 800; max-width: 760px }
   p { font-size: 28px; color: #c7d2fe; margin-top: 22px; max-width: 700px; line-height: 1.35 }
   .pills { display: flex; gap: 14px }
@@ -28,8 +29,8 @@ const html = `<!doctype html><html><head><style>
   .badge { position: absolute; bottom: 22px; left: 18px; right: 18px; text-align: center; font-size: 15px; color: #a5b4fc }
 </style></head><body>
   <div class="brand">${icon}<span>${cfg.name}</span></div>
-  <div><h1>Search that works<br>on the device.<br>Even offline.</h1>
-  <p>Vector search for mobile and web apps, synced from the cloud.</p></div>
+  <div><h1>Instant AI search.<br><span class="g">Even offline.</span></h1>
+  <p>Smart, private search inside your app, on every user’s device.</p></div>
   <div class="pills"><span class="pill">Millisecond search</span><span class="pill">Works offline</span><span class="pill">Open source</span></div>
   <div class="phone"><div class="search">waterproof boots</div>
     <div class="row"><b></b><i></i></div><div class="row"><b style="width:60%"></b><i></i></div><div class="row"><b style="width:76%"></b><i></i></div><div class="row"><b style="width:52%"></b><i></i></div>

@@ -1,0 +1,66 @@
+/* help center */
+.help-search { display: flex; align-items: center; gap: 12px; max-width: 620px; margin: 34px auto 0; height: 62px; padding: 0 20px; border-radius: 18px;
+  background: var(--glass-strong); border: 1px solid var(--line-strong); box-shadow: var(--shadow-lg); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); color: var(--muted); }
+.help-search:focus-within { border-color: color-mix(in srgb, var(--accent) 70%, transparent); box-shadow: var(--shadow-lg), 0 0 0 4px color-mix(in srgb, var(--accent) 20%, transparent); }
+.help-search input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; color: var(--ink); font: 17px var(--sans); outline: none; }
+.help-count { margin-top: 14px; min-height: 22px; }
+.help-cats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+@media (max-width: 960px) { .help-cats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .help-cats { grid-template-columns: minmax(0, 1fr); } }
+.help-cat .small { display: inline-block; margin-top: 14px; }
+.help-group { padding: 26px 0 8px; scroll-margin-top: 90px; }
+.help-group h2 { font-size: 24px; margin-bottom: 4px; letter-spacing: -0.03em; }
+.help-group .faq { max-width: none; }
+.empty-state { text-align: center; margin-top: 24px; }
+
+/* contact */
+.contact-grid { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.25fr); gap: 32px; align-items: start; }
+@media (max-width: 900px) { .contact-grid { grid-template-columns: minmax(0, 1fr); } }
+.contact-ways { display: grid; gap: 14px; }
+.contact-ways .way { display: flex; gap: 16px; align-items: center; text-align: left; font: inherit; color: inherit; cursor: pointer; padding: 20px 22px; width: 100%; transition: transform .25s var(--ease), border-color .25s; }
+.way:hover { transform: translateY(-2px); text-decoration: none; border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); }
+.way[aria-pressed="true"] { border-color: color-mix(in srgb, var(--accent) 75%, transparent); box-shadow: var(--shadow), 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
+.way .feature-icon { margin: 0; flex: none; }
+.way b { display: block; font-size: 16.5px; }
+.way small { display: block; color: var(--muted); font-size: 14px; margin-top: 2px; }
+.contact-form { padding: 34px; display: grid; gap: 16px; scroll-margin-top: 90px; }
+.contact-form h2 { font-size: 26px; letter-spacing: -0.03em; margin-bottom: 4px; }
+.field-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.field-row:has(> .field[hidden]) { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 560px) { .field-row { grid-template-columns: minmax(0, 1fr); } .contact-form { padding: 24px; } }
+.field { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: 7px; font-size: 14px; font-weight: 600; color: var(--ink-2); }
+.field em { font-style: normal; color: var(--muted); font-weight: 500; }
+.field input, .field select, .field textarea { width: 100%; border-radius: 12px; border: 1px solid var(--line-strong); background: color-mix(in srgb, var(--bg) 55%, transparent); color: var(--ink);
+  font: 15.5px var(--sans); padding: 12px 14px; transition: border-color .15s, box-shadow .15s; }
+.field input, .field select { height: 48px; padding-top: 0; padding-bottom: 0; }
+.field textarea { resize: vertical; min-height: 140px; line-height: 1.5; }
+.field input:focus, .field select:focus, .field textarea:focus { outline: none; border-color: color-mix(in srgb, var(--accent) 70%, transparent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent); }
+.form-msg.ok { color: var(--good); }
+
+/* about */
+.about-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; margin: 0; }
+.about-facts dt { color: var(--muted); font-size: 13px; text-transform: uppercase; letter-spacing: .1em; }
+.about-facts dd { margin: 6px 0 0; font-size: 19px; font-weight: 650; letter-spacing: -0.02em; }
+.founder { display: flex; gap: 32px; align-items: center; padding: 40px; max-width: 900px; margin: 0 auto; }
+.founder h2 { font-size: clamp(28px, 4vw, 40px); letter-spacing: -0.04em; }
+.founder-avatar { width: 132px; height: 132px; flex: none; border-radius: 50%; display: grid; place-items: center; font-size: 56px; font-weight: 780; color: #fff;
+  background: conic-gradient(from 200deg, #7c6cff, #38bdf8, #5eead4, #a78bfa, #7c6cff); box-shadow: 0 20px 60px -15px rgb(124 108 255 / 60%), inset 0 0 0 6px rgb(255 255 255 / 12%); }
+@media (max-width: 640px) { .founder { flex-direction: column; text-align: center; padding: 28px; } .founder .hero-cta { justify-content: center; } }
+.roadmap { list-style: none; padding: 0; margin: 0 auto; max-width: 760px; position: relative; }
+.roadmap::before { content: ""; position: absolute; left: 11px; top: 12px; bottom: 12px; width: 2px; background: linear-gradient(var(--accent), transparent); opacity: .5; }
+.roadmap li { display: flex; gap: 22px; padding: 14px 0; position: relative; }
+.roadmap .rm-dot { width: 24px; height: 24px; flex: none; border-radius: 50%; border: 2px solid var(--accent); background: var(--bg); margin-top: 4px; }
+.roadmap li.done .rm-dot { background: var(--accent); box-shadow: 0 0 20px color-mix(in srgb, var(--accent) 70%, transparent); }
+.roadmap b { font-size: 18px; }
+.roadmap p { color: var(--muted); margin: 4px 0 8px; }
+
+/* changelog */
+.releases { display: grid; gap: 28px; }
+.release { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 28px; align-items: start; }
+.release-meta { position: sticky; top: 96px; display: grid; gap: 8px; justify-items: start; color: var(--muted); font-size: 14.5px; }
+.release-body h2 { font-size: 24px; letter-spacing: -0.03em; margin-bottom: 8px; }
+.release-body .checks { margin-top: 16px; }
+@media (max-width: 700px) { .release { grid-template-columns: minmax(0, 1fr); gap: 10px; } .release-meta { position: static; display: flex; gap: 12px; align-items: center; } }
+
+.glass-panel { background: var(--glass-strong); }
+.about-story h2 { font-size: clamp(26px, 3.4vw, 40px); letter-spacing: -0.035em; line-height: 1.1; }

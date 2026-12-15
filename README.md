@@ -179,7 +179,7 @@ crates/quanta-python/   Python bindings (PyO3 + NumPy, + pytest suite)
 crates/quanta-server/   Quanta Cloud server (API, sync, console API, auth, backups)
 packages/sdk-js/        JavaScript SDK (offline sync, IndexedDB/file storage)
 apps/console/           Console web app (React)
-apps/website/           Product website and documentation (static, GitHub Pages)
+apps/website/           Product website, help center and documentation (static, GitHub Pages; see its README)
 deploy/                 Docker Compose, Caddy and configuration templates
 Dockerfile              Quanta Cloud image (server + console)
 web/                    engine lab (browser demo of the engine)

@@ -1,0 +1,48 @@
+<!--
+title: Contact
+description: Contact the Quanta team about sales, support, partnerships or security. Pick a topic and send a message.
+script: js/contact.js
+-->
+<section class="page-hero">
+  <div class="wrap narrow center">
+    <p class="eyebrow reveal">Contact</p>
+    <h1 class="reveal" style="--d:.05s">Let's <span class="grad-text">talk</span></h1>
+    <p class="lead reveal" style="--d:.1s">Questions, a project in mind, or something not working? Choose a topic and send a message. A person reads every one.</p>
+  </div>
+</section>
+
+<section class="tight">
+  <div class="wrap contact-grid">
+    <div class="contact-ways">
+      <button class="way card spot reveal" type="button" data-topic="sales"><span class="feature-icon" aria-hidden="true">◆</span><span><b>Sales &amp; business</b><small>Plans, limits, a dedicated server or integration help.</small></span></button>
+      <button class="way card spot reveal" type="button" data-topic="support" style="--d:.05s"><span class="feature-icon" aria-hidden="true">✉</span><span><b>Support</b><small>Help with your account, setup or a problem.</small></span></button>
+      <button class="way card spot reveal" type="button" data-topic="partnership" style="--d:.1s"><span class="feature-icon" aria-hidden="true">⇄</span><span><b>Partnerships</b><small>Agencies, platforms and integrations.</small></span></button>
+      <a class="way card spot reveal" href="{{base}}security.html" style="--d:.15s"><span class="feature-icon" aria-hidden="true">🔒</span><span><b>Security</b><small>Report a vulnerability privately.</small></span></a>
+      <p class="muted small reveal">Prefer self-service? The <a href="{{base}}help.html">help center</a> answers the most common questions.</p>
+    </div>
+
+    <form class="contact-form card reveal" id="contact-form" novalidate data-email="{{contactEmail}}" data-github="{{githubUrl}}">
+      <h2>Send a message</h2>
+      <div class="field-row">
+        <label class="field"><span>Your name</span><input name="name" autocomplete="name" required maxlength="100"></label>
+        <label class="field"><span>Work email</span><input name="email" type="email" autocomplete="email" required maxlength="200"></label>
+      </div>
+      <div class="field-row">
+        <label class="field"><span>Company or app <em>(optional)</em></span><input name="company" autocomplete="organization" maxlength="120"></label>
+        <label class="field"><span>Topic</span>
+          <select name="topic" id="topic">
+            <option value="sales">Sales &amp; business</option>
+            <option value="support">Support</option>
+            <option value="partnership">Partnerships</option>
+            <option value="early-access">Early access to the hosted cloud</option>
+            <option value="other">Something else</option>
+          </select>
+        </label>
+      </div>
+      <label class="field"><span>Message</span><textarea name="message" rows="6" required maxlength="4000" placeholder="Tell us what you're building and how we can help."></textarea></label>
+      <p class="form-msg" id="contact-msg" role="status"></p>
+      <button class="btn primary lg block shine" type="submit">Send message <span class="arrow">→</span></button>
+      <p class="muted small" id="contact-how"></p>
+    </form>
+  </div>
+</section>

@@ -1,0 +1,22 @@
+<section id="difference">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <p class="eyebrow">The difference</p>
+      <h2>Why searching on the device feels instant</h2>
+      <p>Most apps send every search to a server and wait for the answer. Quanta answers from the phone itself.</p>
+    </div>
+    <div class="race" id="race">
+      <div class="race-group reveal">
+        <h3>Good connection <button class="btn" type="button" id="race-replay" style="height:32px;font-size:13px">↻ Replay</button></h3>
+        <div class="race-row"><div class="who"><b>Typical cloud search</b><span>request → server → response</span></div><div class="track"><i data-ms="320"></i></div><div class="res" data-label="≈ 320 ms">–</div></div>
+        <div class="race-row" style="margin-top:14px"><div class="who"><b>Quanta</b><span>answered on the device</span></div><div class="track fast"><i data-ms="2"></i></div><div class="res good" data-label="≈ 2 ms">–</div></div>
+      </div>
+      <div class="race-group reveal">
+        <h3>No connection (subway, plane, store basement)</h3>
+        <div class="race-row"><div class="who"><b>Typical cloud search</b><span>waits, then fails</span></div><div class="track"><i data-ms="1400" data-fail></i></div><div class="res bad" data-label="✕ No results">–</div></div>
+        <div class="race-row" style="margin-top:14px"><div class="who"><b>Quanta</b><span>the copy is on the phone</span></div><div class="track fast"><i data-ms="2"></i></div><div class="res good" data-label="✓ Results">–</div></div>
+      </div>
+      <p class="muted small center">Cloud timings are typical mobile round trips and vary with the network. Quanta timings are measured with 10,000 records in the <a href="{{base}}demo.html">live demo</a>.</p>
+    </div>
+  </div>
+</section>

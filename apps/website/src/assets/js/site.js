@@ -1,4 +1,4 @@
-// Small progressive enhancements: theme, mobile menu, copy buttons, code tabs, docs menu.
+// Every page: theme, menus, copy buttons, code tabs, docs menu, scroll reveals, card spotlight.
 (() => {
   const root = document.documentElement;
   document.querySelector(".theme-toggle")?.addEventListener("click", () => {
@@ -12,7 +12,51 @@
   menu?.addEventListener("click", () => {
     const open = nav.classList.toggle("open");
     menu.setAttribute("aria-expanded", String(open));
+    document.body.classList.toggle("menu-open", open);
   });
+
+  // Dropdown menus (Product, Resources): open on hover with a mouse, on click or keyboard
+  // anywhere; Escape or a click elsewhere closes them.
+  const items = [...document.querySelectorAll(".nav-item.has-menu")];
+  const closeAll = (except) =>
+    items.forEach((it) => {
+      if (it === except) return;
+      it.classList.remove("open");
+      it.querySelector("button").setAttribute("aria-expanded", "false");
+    });
+  for (const it of items) {
+    const btn = it.querySelector("button");
+    btn.addEventListener("click", () => {
+      // A mouse click right after hovering opened the menu should keep it open, not toggle it shut.
+      const open = Date.now() - (it.hoverAt ?? 0) < 600 || !it.classList.contains("open");
+      closeAll(it);
+      it.classList.toggle("open", open);
+      btn.setAttribute("aria-expanded", String(open));
+    });
+    it.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse" && matchMedia("(min-width: 961px)").matches) { closeAll(it); it.hoverAt = Date.now(); it.classList.add("open"); btn.setAttribute("aria-expanded", "true"); } });
+    it.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse" && matchMedia("(min-width: 961px)").matches) closeAll(); });
+  }
+  document.addEventListener("click", (e) => { if (!e.target.closest?.(".nav-item")) closeAll(); });
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    const open = items.find((it) => it.classList.contains("open"));
+    closeAll();
+    open?.querySelector("button").focus();
+  });
+  // Following a link inside the phone menu closes it (same-page anchors don't reload).
+  nav?.addEventListener("click", (e) => {
+    if (e.target.closest("a") && nav.classList.contains("open")) {
+      nav.classList.remove("open");
+      menu?.setAttribute("aria-expanded", "false");
+      document.body.classList.remove("menu-open");
+    }
+  });
+
+  // The header turns solid once the page scrolls.
+  const header = document.querySelector(".site-header");
+  const onScroll = () => header?.classList.toggle("scrolled", scrollY > 8);
+  addEventListener("scroll", onScroll, { passive: true });
+  onScroll();
 
   const docsNav = document.querySelector(".docs-nav");
   docsNav?.querySelector(".docs-nav-toggle")?.addEventListener("click", (e) => {

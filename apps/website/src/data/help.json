@@ -1,0 +1,180 @@
+{
+  "categories": [
+    {
+      "id": "basics",
+      "title": "The basics",
+      "text": "What Quanta is, who it's for and what it costs.",
+      "icon": "<svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 16v-4M12 8h.01\"/></svg>"
+    },
+    {
+      "id": "start",
+      "title": "Getting started",
+      "text": "Accounts, your first project, importing data.",
+      "icon": "<svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M13 2 4 14h7l-1 8 9-12h-7z\"/></svg>"
+    },
+    {
+      "id": "apps",
+      "title": "Using it in your app",
+      "text": "Web, PWA, mobile, offline and sync.",
+      "icon": "<svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"7\" y=\"2\" width=\"10\" height=\"20\" rx=\"2\"/><path d=\"M11 18h2\"/></svg>"
+    },
+    {
+      "id": "search",
+      "title": "Search quality",
+      "text": "Meaning-based search, filters, embeddings.",
+      "icon": "<svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m20 20-3.5-3.5\"/></svg>"
+    },
+    {
+      "id": "hosting",
+      "title": "Self-hosting",
+      "text": "Run Quanta Cloud on your own server.",
+      "icon": "<svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"4\" width=\"18\" height=\"7\" rx=\"2\"/><rect x=\"3\" y=\"13\" width=\"18\" height=\"7\" rx=\"2\"/><path d=\"M7 7.5h.01M7 16.5h.01\"/></svg>"
+    },
+    {
+      "id": "privacy",
+      "title": "Privacy & security",
+      "text": "What leaves the device, keys, your data.",
+      "icon": "<svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z\"/></svg>"
+    }
+  ],
+  "faq": [
+    {
+      "cat": "basics",
+      "home": true,
+      "q": "What is Quanta, in one sentence?",
+      "a": "Quanta puts smart search inside your app: your products, articles or documents are copied to each user's device and searched by meaning in milliseconds, even with no internet.",
+      "tags": "what is overview explain simple"
+    },
+    {
+      "cat": "basics",
+      "home": true,
+      "q": "Who is it for?",
+      "a": "Businesses and developers with an app or website where people search for things: shops, help centers, catalogues, manuals, recipes, courses. Your customers never need an account; they just get fast search inside your app.",
+      "tags": "customers business who audience"
+    },
+    {
+      "cat": "basics",
+      "home": true,
+      "q": "What does it cost?",
+      "a": "Self-hosting is free and open source. The hosted Quanta Cloud is free during the beta. Searches that run on your users' devices are always unlimited. See <a href=\"{{base}}pricing.html\">pricing</a>.",
+      "tags": "price free billing pay money plan"
+    },
+    {
+      "cat": "basics",
+      "q": "What does “AI search” mean here?",
+      "a": "Quanta turns text into vectors, lists of numbers that capture meaning. A search for “boots for wet hikes” finds “waterproof hiking boots” even though the words differ. That's the same technique modern AI assistants use to find relevant information.",
+      "tags": "ai vector embedding meaning semantic"
+    },
+    {
+      "cat": "basics",
+      "q": "Is Quanta open source?",
+      "a": "Yes. The engine, server, console and SDKs are on <a href=\"{{githubUrl}}\">GitHub</a> under the MIT or Apache-2.0 license.",
+      "tags": "license github source code"
+    },
+    {
+      "cat": "start",
+      "home": true,
+      "q": "How do I start?",
+      "a": "Open <a href=\"{{base}}get-started.html\">Get started</a>. You can try the live demo with no account, host your own Quanta Cloud with one Docker command, or request access to the hosted cloud.",
+      "tags": "begin sign up account register start"
+    },
+    {
+      "cat": "start",
+      "q": "I clicked Sign in. What address do I enter?",
+      "a": "The address of the Quanta Cloud server your team uses, for example <code>quanta.yourcompany.com</code>. If you host it yourself, it's the domain you set in <code>deploy/.env</code>.",
+      "tags": "login sign in server address url"
+    },
+    {
+      "cat": "start",
+      "q": "How do I put my data in?",
+      "a": "Import a CSV or JSON file in the console, or send records from your server with a secret key. The <a href=\"{{base}}docs/import-data.html\">import guide</a> shows both.",
+      "tags": "import csv json upload data records"
+    },
+    {
+      "cat": "start",
+      "q": "How long does setup take?",
+      "a": "About ten minutes for a first project: create it, import a file, create a key, add a few lines to your app. Follow the <a href=\"{{base}}docs/quickstart.html\">quickstart</a>.",
+      "tags": "time minutes quick setup"
+    },
+    {
+      "cat": "apps",
+      "q": "Which apps can use Quanta?",
+      "a": "Web apps, PWAs and hybrid mobile apps (Capacitor, Ionic, Electron) use the JavaScript SDK and get offline search. Native iOS and Android apps can call the REST API today; native SDKs with offline search are next on the roadmap.",
+      "tags": "ios android react native flutter mobile pwa web"
+    },
+    {
+      "cat": "apps",
+      "home": true,
+      "q": "Does it really work offline?",
+      "a": "Yes. After the first sync, the collection is stored on the device and searches run there. With no connection, search keeps working; changes download when the device is back online.",
+      "tags": "offline airplane no internet signal"
+    },
+    {
+      "cat": "apps",
+      "q": "How big is the download for my users?",
+      "a": "It depends on your data. Product quantization compresses vectors 8 to 32 times, so a catalogue of tens of thousands of items is typically a few megabytes. After the first sync, only changes are downloaded.",
+      "tags": "size megabytes download storage"
+    },
+    {
+      "cat": "apps",
+      "q": "How fast do changes reach the apps?",
+      "a": "Apps check for changes when they open and then periodically in the background. A price change you make is picked up at the next sync, usually within a minute while the app is open.",
+      "tags": "sync update realtime changes"
+    },
+    {
+      "cat": "search",
+      "q": "Can I filter results by price, stock or category?",
+      "a": "Yes. Every record can carry metadata, and searches accept filters such as <code>{ in_stock: true, price: { $lte: 100 } }</code>. See <a href=\"{{base}}docs/filters.html\">filters</a>.",
+      "tags": "filter metadata price category stock"
+    },
+    {
+      "cat": "search",
+      "q": "Which AI model turns text into vectors?",
+      "a": "Quanta includes a small built-in model that runs everywhere. For higher quality you can use any embedding model you like and send its vectors. See <a href=\"{{base}}docs/embeddings.html\">embeddings</a>.",
+      "tags": "model embeddings openai quality"
+    },
+    {
+      "cat": "search",
+      "q": "How many records can a collection hold?",
+      "a": "Up to a few million records per collection works well on devices. For billions of vectors, a server-only vector database is a better fit.",
+      "tags": "limit scale million records"
+    },
+    {
+      "cat": "hosting",
+      "q": "What do I need to host it myself?",
+      "a": "A Linux server with Docker and a domain name. One <code>docker compose up -d</code> starts the server, the console and automatic HTTPS. Follow the <a href=\"{{base}}docs/self-hosting.html\">self-hosting guide</a>.",
+      "tags": "docker server linux vps install"
+    },
+    {
+      "cat": "hosting",
+      "q": "Are backups included?",
+      "a": "Yes. The server takes automatic backups on a schedule you choose and keeps the most recent ones. Restoring is one documented command.",
+      "tags": "backup restore"
+    },
+    {
+      "cat": "hosting",
+      "q": "Where can I host it for free?",
+      "a": "Any free-tier virtual machine that can run Docker works, for example Oracle Cloud's Always Free tier. Small catalogues need very little memory.",
+      "tags": "free hosting cloud oracle"
+    },
+    {
+      "cat": "privacy",
+      "home": true,
+      "q": "Do my users' searches leave their phone?",
+      "a": "No. Synced searches run on the device and nothing is sent. Only optional cloud searches go to your server, and they aren't stored. Read the <a href=\"{{base}}privacy.html\">privacy policy</a>.",
+      "tags": "private data gdpr tracking queries"
+    },
+    {
+      "cat": "privacy",
+      "q": "Is it safe to put a key in my app?",
+      "a": "Yes, as long as it's a publishable key. Publishable keys can only read the collections you allow. Secret keys, which can write, stay on your server.",
+      "tags": "api key secret publishable token"
+    },
+    {
+      "cat": "privacy",
+      "q": "How do I report a security issue?",
+      "a": "Please follow the steps on the <a href=\"{{base}}security.html\">security page</a> instead of opening a public issue.",
+      "tags": "vulnerability report security"
+    }
+  ]
+}

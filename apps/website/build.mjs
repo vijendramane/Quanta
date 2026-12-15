@@ -1,5 +1,13 @@
 // Builds the Quanta website into ./dist: marketing pages, docs (Markdown), the live demo.
 //
+// Source layout (everything is modular):
+//   src/pages/*.html       one file per page; a comment header sets title, description, script, bg
+//   src/partials/**.html   reusable blocks, included with {{> name}} (header, footer, home sections)
+//   src/styles/*.css       stylesheet modules, joined in order into assets/site.css
+//   src/data/*.json        pricing, help center, changelog: content kept out of the markup
+//   src/docs/*.md          documentation pages
+//   src/assets/            fonts, images, video, scripts (assets/js/*.js are ES modules)
+//
 // Every URL comes from site.config.json and can be overridden with environment variables,
 // so the same source deploys to GitHub Pages, your own domain, or a preview:
 //   SITE_URL, SITE_BASE, CONSOLE_URL, API_URL, GITHUB_URL, CONTACT_EMAIL
@@ -28,7 +36,10 @@ const cfg = {
   ownerUrl: env.SITE_OWNER_URL ?? file.ownerUrl,
   contactEmail: env.CONTACT_EMAIL ?? file.contactEmail,
 };
-const pricing = JSON.parse(await readFile(join(HERE, "src/data/pricing.json"), "utf8"));
+const readJson = async (name) => JSON.parse(await readFile(join(HERE, "src/data", name), "utf8"));
+const pricing = await readJson("pricing.json");
+const help = await readJson("help.json");
+const changelog = await readJson("changelog.json");
 const version = JSON.parse(await readFile(join(ROOT, "packages/sdk-js/package.json"), "utf8")).version;
 
 function normalizeBase(b) {
@@ -47,6 +58,7 @@ const plainVars = {
   signupUrl: cfg.consoleUrl ? `${cfg.consoleUrl}/signup` : `${cfg.base}get-started.html`,
   loginUrl: cfg.consoleUrl ? `${cfg.consoleUrl}/login` : `${cfg.base}get-started.html#sign-in`,
   consoleHost: cfg.consoleUrl ? new URL(cfg.consoleUrl).host : "",
+  ownerInitial: (cfg.owner || cfg.name).trim().charAt(0).toUpperCase(),
   version,
   year: String(new Date().getUTCFullYear()),
   contactLine: cfg.contactEmail
@@ -55,15 +67,77 @@ const plainVars = {
 };
 const fill = (s, v) => s.replace(/\{\{(\w+)\}\}/g, (m, k) => (k in v ? String(v[k]) : m));
 
-/** Replace {{name}} placeholders, including the generated pricing blocks. */
+// ---------------------------------------------------------------- partials
+// {{> name}} inserts src/partials/name.html (folders allowed: {{> home/hero}}). Partials can include others.
+const partials = new Map();
+async function loadPartials(dir = join(HERE, "src/partials"), prefix = "") {
+  for (const e of await readdir(dir, { withFileTypes: true })) {
+    if (e.isDirectory()) await loadPartials(join(dir, e.name), `${prefix}${e.name}/`);
+    else if (e.name.endsWith(".html")) partials.set(prefix + e.name.slice(0, -5), await readFile(join(dir, e.name), "utf8"));
+  }
+}
+await loadPartials();
+function include(html, depth = 0) {
+  if (depth > 8) throw new Error("partials nest too deeply (a partial includes itself?)");
+  return html.replace(/\{\{>\s*([\w/-]+)\s*\}\}/g, (_, name) => {
+    if (!partials.has(name)) throw new Error(`unknown partial {{> ${name}}}`);
+    return include(partials.get(name), depth + 1);
+  });
+}
+
+const details = (items) =>
+  items.map((q) => `<details${q.tags ? ` data-tags="${esc(q.tags)}"` : ""}><summary>${esc(q.q)}</summary><p>${fill(q.a, plainVars)}</p></details>`).join("\n");
+
+/** Replace {{> partials}} and {{name}} placeholders, including the generated blocks. */
 function vars(html) {
-  return fill(html, {
+  return fill(include(html), {
     ...plainVars,
     pricingCards: pricingCards(),
-    pricingFaq: pricing.faq
-      .map((q) => `<details><summary>${esc(q.q)}</summary><p>${fill(q.a, plainVars)}</p></details>`)
-      .join("\n"),
+    pricingFaq: details(pricing.faq),
+    homeFaq: details(help.faq.filter((q) => q.home)),
+    helpCategories: helpCategories(),
+    helpFaq: helpFaq(),
+    changelog: changelogHtml(),
   });
+}
+
+function helpCategories() {
+  return help.categories
+    .map(
+      (c) => `<a class="card spot help-cat reveal" href="#${esc(c.id)}">
+  <span class="feature-icon" aria-hidden="true">${c.icon}</span>
+  <h3>${esc(c.title)}</h3><p>${esc(c.text)}</p>
+  <span class="small muted">${help.faq.filter((q) => q.cat === c.id).length} answers →</span>
+</a>`,
+    )
+    .join("\n");
+}
+
+function helpFaq() {
+  return help.categories
+    .map((c) => {
+      const qs = help.faq.filter((q) => q.cat === c.id);
+      return `<section class="help-group" id="${esc(c.id)}" data-group>
+  <h2>${esc(c.title)}</h2>
+  <div class="faq">${details(qs.map((q) => ({ ...q, tags: `${c.title} ${q.tags ?? ""}` })))}</div>
+</section>`;
+    })
+    .join("\n");
+}
+
+function changelogHtml() {
+  return changelog
+    .map(
+      (r) => `<article class="release reveal" id="${esc(r.id)}">
+  <div class="release-meta"><time datetime="${esc(r.date)}">${esc(new Date(r.date + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }))}</time><span class="tag">${esc(r.tag)}</span></div>
+  <div class="release-body card">
+    <h2>${esc(r.title)}</h2>
+    <p>${esc(r.summary)}</p>
+    <ul class="checks">${r.items.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>
+  </div>
+</article>`,
+    )
+    .join("\n");
 }
 
 function pricingCards() {
@@ -82,24 +156,18 @@ function pricingCards() {
 }
 
 // ---------------------------------------------------------------- layout
-const NAV = [
-  ["Product", "index.html#how"],
-  ["Use cases", "use-cases.html"],
-  ["Demo", "demo.html"],
-  ["Pricing", "pricing.html"],
-  ["Docs", "docs/"],
-];
+// Header and footer live in src/partials. Links there carry data-nav="<path prefix>"; the one that
+// matches the current page is marked aria-current="page".
+function markCurrent(html, path) {
+  return html.replace(/\sdata-nav="([^"]*)"/g, (_, prefix) => (prefix && path.startsWith(prefix) ? ' aria-current="page"' : ""));
+}
 
-function layout({ title, description, body, path, extraHead = "" }) {
+function layout({ title, description, body, path, extraHead = "", bg = "calm" }) {
   const b = cfg.base;
   const full = title === cfg.name ? `${cfg.name} · ${cfg.tagline}` : `${title} · ${cfg.name}`;
   const url = `${cfg.siteUrl}/${path === "index.html" ? "" : path}`;
-  const nav = NAV.map(([label, href]) => {
-    const active = !href.includes("#") && path.startsWith(href) ? ' aria-current="page"' : "";
-    return `<a href="${b}${href}"${active}>${label}</a>`;
-  }).join("");
   return `<!doctype html>
-<html lang="en">
+<html lang="en" data-bg="${esc(bg)}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -112,53 +180,26 @@ function layout({ title, description, body, path, extraHead = "" }) {
 <meta property="og:url" content="${esc(url)}">
 <meta property="og:image" content="${esc(cfg.siteUrl)}/assets/og.png">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#4f46e5">
+<meta name="theme-color" content="#05060e">
 <meta name="quanta-console" content="${esc(cfg.consoleUrl)}">
 <link rel="icon" href="${b}assets/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="${b}assets/apple-touch-icon.png">
 <link rel="manifest" href="${b}manifest.webmanifest">
+<link rel="preload" href="${b}assets/fonts/inter-var-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${b}assets/site.css?v=${version}">
-<script>document.documentElement.classList.add("js");document.documentElement.dataset.theme=localStorage.getItem("quanta.site.theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")</script>
+<script>document.documentElement.classList.add("js");document.documentElement.dataset.theme=localStorage.getItem("quanta.site.theme")||"dark"</script>
+<script type="module" src="${b}assets/js/background.js?v=${version}"></script>
 ${extraHead}
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<header class="site-header">
-  <div class="wrap header-row">
-    <a class="logo" href="${b}"><img src="${b}assets/icon.svg" alt="" width="30" height="30"> Quanta</a>
-    <nav class="main-nav" id="main-nav" aria-label="Main">${nav}</nav>
-    <div class="header-actions">
-      <button class="icon-btn theme-toggle" type="button" aria-label="Switch light or dark theme">
-        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z"/></svg>
-      </button>
-      <a class="btn ghost hide-sm" href="{{loginUrl}}">Sign in</a>
-      <a class="btn primary" href="{{signupUrl}}">Start free</a>
-      <button class="icon-btn menu-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="main-nav">
-        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16"/></svg>
-      </button>
-    </div>
-  </div>
-</header>
+<div class="bg" aria-hidden="true"><canvas id="bg-gl"></canvas><div class="bg-grid"></div><div class="bg-grain"></div></div>
+${markCurrent(partials.get("header"), path)}
 <main id="main">
 ${body}
 </main>
-<footer class="site-footer">
-  <div class="wrap footer-grid">
-    <div>
-      <a class="logo" href="${b}"><img src="${b}assets/icon.svg" alt="" width="26" height="26"> Quanta</a>
-      <p class="muted">Semantic search for apps: synced to every device, fast offline, private by design.</p>
-      <p class="muted small">Open source under MIT or Apache-2.0.</p>
-    </div>
-    <div><h4>Product</h4><a href="${b}index.html#how">How it works</a><a href="${b}use-cases.html">Use cases</a><a href="${b}demo.html">Live demo</a><a href="${b}pricing.html">Pricing</a></div>
-    <div><h4>Developers</h4><a href="${b}docs/">Documentation</a><a href="${b}docs/javascript-sdk.html">JavaScript SDK</a><a href="${b}docs/rest-api.html">REST API</a><a href="${b}docs/self-hosting.html">Self-hosting</a><a href="{{githubUrl}}">GitHub</a></div>
-    <div><h4>Company</h4><a href="${b}privacy.html">Privacy</a><a href="${b}terms.html">Terms</a><a href="${b}security.html">Security</a><span class="muted small">Contact: {{contactLine}}</span></div>
-  </div>
-  <div class="wrap footer-bottom">
-    <span class="muted small">© {{year}} {{owner}}. All rights reserved. · v{{version}}</span>
-    <span class="owner-credit">Created and owned by <a href="{{ownerUrl}}">{{owner}}</a></span>
-  </div>
-</footer>
-<script src="${b}assets/site.js?v=${version}" defer></script>
+${partials.get("footer")}
+<script src="${b}assets/js/site.js?v=${version}" defer></script>
 </body>
 </html>`;
 }
@@ -256,7 +297,7 @@ async function buildDocs() {
   </article>
   <aside class="docs-toc" aria-label="On this page">${toc.length > 1 ? `<h4>On this page</h4>${toc.map((t) => `<a class="d${t.depth}" href="#${t.id}">${t.text}</a>`).join("")}` : ""}</aside>
 </div>`;
-    await writeOut(d.file, vars(layout({ title: d.title, description: d.description ?? d.title, body, path: d.file })));
+    await writeOut(d.file, vars(layout({ title: d.title, description: d.description ?? d.title, body, path: d.file, bg: "quiet" })));
   }
   return docs.map((d) => d.file);
 }
@@ -285,11 +326,32 @@ function csvToObjects(text) {
   );
 }
 
+/** A module with unbalanced braces would silently break the rules after it in the bundle. */
+function checkCss(name, text) {
+  let depth = 0;
+  for (const ch of text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/"(?:[^"\\]|\\.)*"/g, '""')) {
+    if (ch === "{") depth++;
+    else if (ch === "}" && --depth < 0) throw new Error(`src/styles/${name}: unexpected "}"`);
+  }
+  if (depth !== 0) throw new Error(`src/styles/${name}: ${depth} unclosed "{"`);
+}
+
 // ---------------------------------------------------------------- main
 async function build() {
   await rm(OUT, { recursive: true, force: true });
   await mkdir(OUT, { recursive: true });
   await cp(join(HERE, "src/assets"), join(OUT, "assets"), { recursive: true });
+
+  // Stylesheet modules, joined in file-name order.
+  const styles = (await readdir(join(HERE, "src/styles"))).filter((f) => f.endsWith(".css")).sort();
+  const css = await Promise.all(
+    styles.map(async (f) => {
+      const text = await readFile(join(HERE, "src/styles", f), "utf8");
+      checkCss(f, text);
+      return `/* ---- ${f} */\n${text}`;
+    }),
+  );
+  await writeOut("assets/site.css", `/* Quanta website. Built from src/styles/*.css; edit those files. */\n${css.join("\n")}`);
 
   // The live demo runs the real engine: copy the WebAssembly build of Quanta.
   const wasm = join(ROOT, "packages/sdk-js/wasm");
@@ -307,7 +369,7 @@ async function build() {
   for (const f of (await readdir(join(HERE, "src/pages"))).filter((x) => x.endsWith(".html"))) {
     const { meta, body } = parsePage(await readFile(join(HERE, "src/pages", f), "utf8"));
     const extraHead = meta.script ? `<script type="module" src="${cfg.base}assets/${meta.script}?v=${version}"></script>` : "";
-    await writeOut(f, vars(layout({ title: meta.title ?? cfg.name, description: meta.description ?? cfg.tagline, body, path: f, extraHead })));
+    await writeOut(f, vars(layout({ title: meta.title ?? cfg.name, description: meta.description ?? cfg.tagline, body, path: f, extraHead, bg: meta.bg })));
     if (f !== "404.html") pages.push(f);
   }
   const docs = await buildDocs();
@@ -325,8 +387,8 @@ async function build() {
         start_url: cfg.base,
         scope: cfg.base,
         display: "standalone",
-        background_color: "#ffffff",
-        theme_color: "#4f46e5",
+        background_color: "#05060e",
+        theme_color: "#05060e",
         icons: [
           { src: `${cfg.base}assets/icon.svg`, sizes: "any", type: "image/svg+xml" },
           { src: `${cfg.base}assets/icon-192.png`, sizes: "192x192", type: "image/png" },
@@ -344,7 +406,7 @@ async function build() {
 if (!process.argv.includes("--no-build")) await build();
 
 if (process.argv.includes("--serve")) {
-  const TYPES = { ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript", ".mjs": "text/javascript", ".wasm": "application/wasm", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json", ".xml": "application/xml", ".txt": "text/plain", ".webmanifest": "application/manifest+json", ".csv": "text/csv" };
+  const TYPES = { ".woff2": "font/woff2", ".mp4": "video/mp4", ".webm": "video/webm", ".jpg": "image/jpeg", ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript", ".mjs": "text/javascript", ".wasm": "application/wasm", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json", ".xml": "application/xml", ".txt": "text/plain", ".webmanifest": "application/manifest+json", ".csv": "text/csv" };
   const port = Number(env.PORT ?? 4321);
   createServer(async (req, res) => {
     let p = decodeURIComponent(new URL(req.url, "http://x").pathname);
@@ -358,7 +420,17 @@ if (process.argv.includes("--serve")) {
     if (!f.startsWith(OUT)) return res.writeHead(403).end();
     try {
       const body = await readFile(f);
-      res.writeHead(200, { "content-type": TYPES[extname(f)] ?? "application/octet-stream" }).end(body);
+      const type = TYPES[extname(f)] ?? "application/octet-stream";
+      // Byte ranges, so video seeks and streams like it does on GitHub Pages.
+      const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range ?? "");
+      if (range) {
+        const start = range[1] ? Number(range[1]) : Math.max(0, body.length - Number(range[2]));
+        const end = range[1] && range[2] ? Math.min(Number(range[2]), body.length - 1) : body.length - 1;
+        if (start >= body.length || start > end) return res.writeHead(416, { "content-range": `bytes */${body.length}` }).end();
+        res.writeHead(206, { "content-type": type, "accept-ranges": "bytes", "content-range": `bytes ${start}-${end}/${body.length}`, "content-length": end - start + 1 }).end(body.subarray(start, end + 1));
+        return;
+      }
+      res.writeHead(200, { "content-type": type, "accept-ranges": "bytes", "content-length": body.length }).end(body);
     } catch {
       res.writeHead(404, { "content-type": "text/html" }).end(await readFile(join(OUT, "404.html")));
     }

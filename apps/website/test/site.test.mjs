@@ -36,7 +36,7 @@ function idsOf(file) {
 
 test("all pages are built, with no unfilled placeholders", () => {
   const pages = htmlFiles(DIST).map((f) => relative(DIST, f)).sort();
-  for (const p of ["index.html", "get-started.html", "use-cases.html", "pricing.html", "demo.html", "privacy.html", "terms.html", "security.html", "404.html", "docs/index.html", "docs/quickstart.html", "docs/how-it-works.html", "docs/self-hosting.html", "docs/configuration.html"]) {
+  for (const p of ["index.html", "get-started.html", "help.html", "contact.html", "about.html", "changelog.html", "use-cases.html", "pricing.html", "demo.html", "privacy.html", "terms.html", "security.html", "404.html", "docs/index.html", "docs/quickstart.html", "docs/how-it-works.html", "docs/self-hosting.html", "docs/configuration.html"]) {
     assert.ok(pages.includes(p), `${p} is built`);
   }
   // The engine lab (lab/) is a standalone page copied as is.
@@ -46,7 +46,7 @@ test("all pages are built, with no unfilled placeholders", () => {
     assert.match(html, /<title>[^<]+<\/title>/);
     assert.match(html, /<meta name="description" content="[^"]{20,}"/, `${relative(DIST, f)} has a description`);
   }
-  for (const f of ["lab/index.html", "sitemap.xml", "robots.txt", "manifest.webmanifest", "assets/og.png", "assets/engine/quanta_wasm_bg.wasm", "assets/demo-products.json", "assets/media/quanta-intro.mp4", "assets/media/quanta-intro.webm", "assets/media/quanta-intro-poster.jpg"]) {
+  for (const f of ["lab/index.html", "sitemap.xml", "robots.txt", "manifest.webmanifest", "assets/og.png", "assets/engine/quanta_wasm_bg.wasm", "assets/demo-products.json", "assets/media/quanta-intro.mp4", "assets/media/quanta-intro.webm", "assets/media/quanta-intro-poster.jpg", "assets/site.css", "assets/fonts/inter-var-latin.woff2", "assets/js/background.js"]) {
     assert.ok(existsSync(join(DIST, f)), `${f} exists`);
   }
 });
@@ -103,7 +103,8 @@ before(async () => {
     } catch {}
     await new Promise((r) => setTimeout(r, 100));
   }
-  browser = await chromium.launch();
+  // SwiftShader gives headless Chromium WebGL, so the GPU background is tested too.
+  browser = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
   if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 });
 
@@ -125,6 +126,8 @@ async function open(path, { mobile = false, theme, reducedMotion } = {}) {
   page.on("pageerror", (e) => errors.push(String(e)));
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
   page.on("requestfailed", (r) => {
+    // The browser cancels media requests on its own (it fetches a little, then the rest as needed).
+    if (r.resourceType() === "media" && /ERR_ABORTED/.test(r.failure()?.errorText ?? "")) return;
     if (r.url().startsWith(origin)) errors.push(`failed: ${r.url()}`);
   });
   page.on("response", (r) => {
@@ -136,14 +139,15 @@ async function open(path, { mobile = false, theme, reducedMotion } = {}) {
   return { page, context, errors };
 }
 
-const PAGES = ["", "get-started.html", "use-cases.html", "pricing.html", "demo.html", "security.html", "privacy.html", "terms.html", "docs/", "docs/quickstart.html", "docs/how-it-works.html", "docs/mobile-apps.html", "docs/javascript-sdk.html", "docs/rest-api.html", "docs/self-hosting.html", "docs/configuration.html"];
+const PAGES = ["", "get-started.html", "help.html", "contact.html", "about.html", "changelog.html", "use-cases.html", "pricing.html", "demo.html", "security.html", "privacy.html", "terms.html", "docs/", "docs/quickstart.html", "docs/how-it-works.html", "docs/mobile-apps.html", "docs/javascript-sdk.html", "docs/rest-api.html", "docs/self-hosting.html", "docs/configuration.html"];
 
 test("every page loads without errors, on desktop and phone", async () => {
   for (const path of PAGES) {
     for (const mobile of [false, true]) {
       const { page, context, errors } = await open(path, { mobile });
       await page.waitForTimeout(path === "demo.html" ? 800 : 50);
-      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      // Compare with the device width, not innerWidth: a phone widens its layout viewport to fit wide content.
+      const overflow = await page.evaluate((w) => document.documentElement.scrollWidth - w, mobile ? 390 : 1280);
       assert.ok(overflow <= 1, `${path || "/"} overflows horizontally by ${overflow}px (${mobile ? "phone" : "desktop"})`);
       assert.equal(await page.locator("h1").count(), 1, `${path || "/"} has one h1`);
       assert.deepEqual(errors, [], `${path || "/"} (${mobile ? "phone" : "desktop"})`);
@@ -203,18 +207,27 @@ test("Sign in to your server: validates the address and opens its console", asyn
   await context.close();
 });
 
-test("home page animations run: vector space, typing phone, steps, race, video", async () => {
+test("home page animations run: background, orb, hero search, phone, steps, features, race, video", async () => {
   const { page, context, errors } = await open("");
-  // Canvas draws points.
+  // The GPU background runs where WebGL exists (headless Chromium may have none: then the CSS gradient stays).
+  const gl = await page.evaluate(() => !!document.createElement("canvas").getContext("webgl"));
+  if (gl) await page.waitForFunction(() => document.documentElement.classList.contains("bg-live"));
+  // The orb draws points.
+  await page.waitForTimeout(300);
   const painted = await page.evaluate(() => {
-    const c = document.getElementById("space");
+    const c = document.getElementById("orb");
     const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
     let n = 0;
     for (let i = 3; i < d.length; i += 4 * 97) if (d[i] > 0) n++;
     return n;
   });
-  assert.ok(painted > 0, "the vector-space canvas is painted");
+  assert.ok(painted > 0, "the orb canvas is painted");
+  // The hero search bar types a new query and shows what it understood.
+  const hq = await page.locator("#hq-text").innerText();
+  await page.waitForFunction((q) => document.getElementById("hq-text").textContent !== q && document.getElementById("hero-query").classList.contains("done"), hq, { timeout: 12000 });
+  assert.ok((await page.locator("#hq-meaning span").count()) >= 3);
   // The phone types a new query.
+  await page.locator("#phone").scrollIntoViewIfNeeded();
   const first = await page.locator("#ph-q").innerText();
   await page.waitForFunction((q) => document.getElementById("ph-q").textContent !== q && document.querySelectorAll("#ph-results .row.show").length === 4, first, { timeout: 12000 });
   // How it works: clicking a step selects it and lights the matching part of the diagram.
@@ -222,12 +235,17 @@ test("home page animations run: vector space, typing phone, steps, race, video",
   await page.getByRole("tab", { name: /Search runs on the phone/ }).click();
   assert.equal(await page.getByRole("tab", { name: /Search runs on the phone/ }).getAttribute("aria-selected"), "true");
   assert.ok(await page.locator("#b-offline").evaluate((e) => e.classList.contains("on")));
+  // The feature grid is live: the latency chart and version counter move.
+  await page.locator("#features").scrollIntoViewIfNeeded();
+  const v0 = await page.locator("#bt-version").innerText();
+  await page.waitForFunction((v) => document.getElementById("bt-version").textContent !== v, v0, { timeout: 6000 });
+  assert.equal(await page.locator("#bt-bars i").count(), 24);
   // The race finishes with results.
   await page.locator("#race").scrollIntoViewIfNeeded();
   await page.waitForFunction(() => [...document.querySelectorAll("#race .res")].every((r) => r.textContent !== "–"), null, { timeout: 8000 });
   assert.match(await page.locator("#race").innerText(), /No results/);
   // The video loads and plays.
-  await page.locator("#video").scrollIntoViewIfNeeded();
+  await page.locator("#film").scrollIntoViewIfNeeded();
   await page.waitForFunction(() => document.getElementById("intro-video").currentTime > 0.5, null, { timeout: 10000 });
   const dur = await page.evaluate(() => document.getElementById("intro-video").duration);
   assert.ok(dur > 25 && dur < 40, `video is about 30 s (${dur})`);
@@ -241,8 +259,11 @@ test("with reduced motion everything is visible and still", async () => {
   const hidden = await page.evaluate(() => [...document.querySelectorAll(".reveal")].filter((e) => getComputedStyle(e).opacity !== "1").length);
   assert.equal(hidden, 0);
   const q = await page.locator("#ph-q").innerText();
+  const hq = await page.locator("#hq-text").innerText();
   await page.waitForTimeout(3500);
   assert.equal(await page.locator("#ph-q").innerText(), q, "the phone does not animate");
+  assert.equal(await page.locator("#hq-text").innerText(), hq, "the hero search does not animate");
+  assert.equal(await page.locator("#hq-result").evaluate((e) => getComputedStyle(e).opacity), "1", "the hero result is visible");
   assert.equal(await page.evaluate(() => document.getElementById("intro-video").paused), true, "the video does not autoplay");
   assert.deepEqual(errors, []);
   await context.close();
@@ -253,6 +274,90 @@ test("missing pages show the 404 page", async () => {
   await assert.doesNotReject(page.getByRole("heading", { level: 1 }).waitFor());
   assert.match(await page.locator("h1").innerText(), /not found|404|exist|find that page/i);
   await context.close();
+});
+
+test("header menus open, close and lead to every section", async () => {
+  const { page, context, errors } = await open("pricing.html");
+  const nav = page.locator("#main-nav");
+  assert.equal(await nav.getByRole("link", { name: "Pricing" }).getAttribute("aria-current"), "page");
+  const resources = nav.getByRole("button", { name: "Resources" });
+  await resources.click();
+  assert.equal(await resources.getAttribute("aria-expanded"), "true");
+  await nav.getByRole("menuitem", { name: /Help center/ }).waitFor({ state: "visible" });
+  await page.keyboard.press("Escape");
+  assert.equal(await resources.getAttribute("aria-expanded"), "false");
+  await nav.getByRole("menuitem", { name: /Help center/ }).waitFor({ state: "hidden" });
+  // Product menu links into the home page sections.
+  await nav.getByRole("button", { name: "Product" }).click();
+  await nav.getByRole("menuitem", { name: /How it works/ }).click();
+  await page.waitForURL(/\/Quanta\/#how$/);
+  // Footer: every group is there and the contact, help and about pages are linked.
+  const footer = page.locator(".site-footer");
+  for (const h of ["Product", "Developers", "Support", "Company"]) assert.equal(await footer.getByRole("heading", { name: h }).count(), 1, `footer has ${h}`);
+  for (const l of ["Help center", "Contact us", "About", "Changelog"]) assert.ok((await footer.getByRole("link", { name: l }).count()) >= 1, `footer links ${l}`);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("help center: search filters the answers, topics open their group", async () => {
+  const { page, context, errors } = await open("help.html");
+  const total = await page.locator("#help-list details").count();
+  assert.ok(total >= 18, `${total} answers`);
+  await page.locator("#help-q").fill("offline");
+  const visible = await page.locator("#help-list details:visible").count();
+  assert.ok(visible > 0 && visible < total, `${visible} of ${total} answers match "offline"`);
+  assert.match(await page.locator("#help-count").innerText(), new RegExp(`${visible} of ${total}`));
+  assert.ok(await page.locator("#help-list details:not([hidden])").evaluateAll((ds) => ds.length > 0 && ds[0].open), "the best match is opened");
+  assert.match(page.url(), /\?q=offline/);
+  await page.locator("#help-q").fill("zzzz nothing matches");
+  await page.locator("#help-empty").waitFor({ state: "visible" });
+  await page.locator("#help-q").fill("");
+  await page.locator("#topics").getByRole("link", { name: /Self-hosting/ }).click();
+  await page.waitForURL(/#hosting$/);
+  await page.waitForFunction(() => document.querySelector("#hosting details").open);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("contact form: validates, preselects the topic and prepares the message", async () => {
+  const { page, context, errors } = await open("contact.html?topic=support");
+  assert.equal(await page.locator("#topic").inputValue(), "support");
+  assert.equal(await page.locator('.way[data-topic="support"]').getAttribute("aria-pressed"), "true");
+  // No contact email is configured, so messages go to GitHub, and no email address is asked for (it would be public).
+  assert.equal(await page.locator('input[name="email"]').isVisible(), false);
+  const send = page.getByRole("button", { name: /Send message/ });
+  await send.click();
+  assert.match(await page.locator("#contact-msg").innerText(), /name/);
+  await page.locator('input[name="name"]').fill("Test Person");
+  await send.click();
+  assert.match(await page.locator("#contact-msg").innerText(), /message/);
+  await page.getByRole("button", { name: /Sales & business/ }).click();
+  assert.equal(await page.locator("#topic").inputValue(), "sales");
+  await page.locator('input[name="company"]').fill("Trailgear");
+  await page.locator("textarea").fill("We'd like offline search for 20,000 products.");
+  // Capture the GitHub tab instead of opening it (the test makes no outside requests).
+  await page.evaluate(() => { window.open = (u) => { window.__opened = u; return {}; }; });
+  await send.click();
+  const url = new URL(await page.evaluate(() => window.__opened));
+  assert.equal(`${url.origin}${url.pathname}`, "https://github.com/vijendramane/Quanta/issues/new");
+  assert.equal(url.searchParams.get("title"), "[Sales & business] Trailgear");
+  assert.match(url.searchParams.get("body"), /Name: Test Person[\s\S]*20,000 products/);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("about and changelog: owner, roadmap and releases", async () => {
+  const about = await open("about.html");
+  assert.match(await about.page.locator(".founder").innerText(), /Vijendra Mane/);
+  assert.ok((await about.page.locator(".roadmap li").count()) >= 4);
+  await about.context.close();
+  const log = await open("changelog.html");
+  const releases = await log.page.locator(".release").count();
+  assert.ok(releases >= 4);
+  const dates = await log.page.locator(".release time").evaluateAll((ts) => ts.map((t) => t.getAttribute("datetime")));
+  assert.deepEqual([...dates].sort().reverse(), dates, "newest first");
+  assert.deepEqual(log.errors, []);
+  await log.context.close();
 });
 
 test("theme toggle, phone menu and docs navigation", async () => {
@@ -340,6 +445,10 @@ test("screenshots", { skip: !SHOTS }, async () => {
     ["docs/how-it-works.html", "website-docs.png", {}],
     ["", "website-home-mobile.png", { mobile: true }],
     ["get-started.html", "website-get-started.png", {}],
+    ["help.html", "website-help.png", {}],
+    ["contact.html", "website-contact.png", {}],
+    ["about.html", "website-about.png", {}],
+    ["", "website-home-light.png", { theme: "light" }],
     ["docs/quickstart.html", "website-docs-mobile-dark.png", { mobile: true, theme: "dark" }],
   ];
   for (const [path, name, opts] of shots) {

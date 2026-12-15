@@ -1,0 +1,51 @@
+/* header: transparent over the hero, frosted glass once the page scrolls */
+.site-header { position: sticky; top: 0; z-index: 50; border-bottom: 1px solid transparent; transition: background .3s, border-color .3s, box-shadow .3s; }
+.site-header.scrolled, .menu-open .site-header { background: color-mix(in srgb, var(--bg) 72%, transparent); -webkit-backdrop-filter: saturate(1.5) blur(18px); backdrop-filter: saturate(1.5) blur(18px); border-bottom-color: var(--line); }
+.header-row { display: flex; align-items: center; gap: 28px; height: 70px; }
+.logo { display: inline-flex; align-items: center; gap: 10px; font-weight: 760; font-size: 19px; color: var(--ink); letter-spacing: -0.03em; }
+.logo:hover { text-decoration: none; }
+.logo img { filter: drop-shadow(0 4px 14px color-mix(in srgb, var(--accent) 60%, transparent)); }
+.main-nav { display: flex; gap: 2px; flex: 1; align-items: center; }
+.nav-link { display: inline-flex; align-items: center; gap: 4px; padding: 8px 12px; border-radius: 9px; color: var(--ink-2); font: 550 15px var(--sans); background: none; border: 0; cursor: pointer; }
+.nav-link:hover, .nav-item.open > .nav-link { color: var(--ink); background: color-mix(in srgb, var(--ink) 6%, transparent); text-decoration: none; }
+.nav-link[aria-current="page"] { color: var(--ink); }
+.nav-link .chev { width: 12px; height: 12px; transition: transform .2s; opacity: .7; }
+.nav-item { position: relative; }
+.nav-item.open .chev { transform: rotate(180deg); }
+.menu { position: absolute; top: calc(100% + 10px); left: -12px; min-width: 330px; padding: 8px; border-radius: 18px; display: grid; gap: 2px;
+  background: var(--glass-strong); border: 1px solid var(--line-strong); box-shadow: var(--shadow-lg), var(--shadow);
+  -webkit-backdrop-filter: blur(24px) saturate(1.4); backdrop-filter: blur(24px) saturate(1.4);
+  opacity: 0; visibility: hidden; transform: translateY(-6px) scale(.98); transform-origin: top left; transition: opacity .18s, transform .22s var(--ease), visibility .18s; }
+.menu::before { content: ""; position: absolute; inset: -12px 0 auto; height: 12px; } /* keeps hover while moving into the menu */
+.nav-item.open .menu { opacity: 1; visibility: visible; transform: none; }
+.menu a { display: flex; gap: 12px; align-items: center; padding: 10px 12px; border-radius: 12px; color: var(--ink); }
+.menu a:hover, .menu a:focus-visible { background: color-mix(in srgb, var(--accent) 12%, transparent); text-decoration: none; }
+.menu a[aria-current="page"] b { color: var(--accent-text); }
+.menu .mi { width: 36px; height: 36px; flex: none; border-radius: 10px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent-text); font-size: 15px; font-weight: 700; }
+.menu b { display: block; font-size: 14.5px; font-weight: 620; }
+.menu small { display: block; color: var(--muted); font-size: 13px; }
+.header-actions { display: flex; gap: 8px; align-items: center; }
+.theme-toggle .sun { display: none; }
+:root[data-theme="dark"] .theme-toggle .sun { display: block; }
+:root[data-theme="dark"] .theme-toggle .moon { display: none; }
+.menu-toggle { display: none; }
+.nav-mobile-cta { display: none; }
+@media (max-width: 1060px) { .header-row { gap: 16px; } .nav-link { padding: 8px 9px; } }
+@media (max-width: 960px) {
+  .menu-toggle { display: grid; }
+  .hide-sm { display: none; }
+  .header-row { gap: 10px; }
+  .header-row .logo { flex: 1; }
+  .main-nav { display: none; position: fixed; top: 70px; left: 0; right: 0; bottom: 0; flex-direction: column; align-items: stretch; gap: 2px; padding: 12px 18px 32px; overflow-y: auto;
+    background: color-mix(in srgb, var(--bg) 94%, transparent); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); border-top: 1px solid var(--line); }
+  .main-nav.open { display: flex; }
+  .nav-link { padding: 14px 10px; font-size: 17px; width: 100%; justify-content: space-between; }
+  .nav-item .chev { display: none; }
+  .nav-item > .nav-link { pointer-events: none; color: var(--muted); font-size: 12.5px; text-transform: uppercase; letter-spacing: .12em; padding: 18px 10px 6px; }
+  .menu { position: static; opacity: 1; visibility: visible; transform: none; min-width: 0; padding: 0; background: none; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .menu::before { display: none; }
+  .menu small { display: none; }
+  .nav-mobile-cta { display: grid; gap: 10px; margin-top: 20px; }
+  body.menu-open { overflow: hidden; }
+}
+@media (max-width: 420px) { .header-actions .btn.primary { padding: 0 12px; } }

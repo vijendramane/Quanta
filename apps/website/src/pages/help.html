@@ -1,0 +1,49 @@
+<!--
+title: Help center
+description: Answers about Quanta: what it is, getting started, using it in your app, search quality, self-hosting, privacy and security.
+script: js/help.js
+-->
+<section class="page-hero">
+  <div class="wrap narrow center">
+    <p class="eyebrow reveal">Help center</p>
+    <h1 class="reveal" style="--d:.05s">How can we <span class="grad-text">help?</span></h1>
+    <p class="lead reveal" style="--d:.1s">Search the answers below, or browse by topic.</p>
+    <form class="help-search reveal" style="--d:.15s" role="search" id="help-form">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <label class="sr-only" for="help-q">Search the help center</label>
+      <input id="help-q" type="search" placeholder="Try “offline”, “price” or “import CSV”" autocomplete="off">
+    </form>
+    <p class="help-count muted small" id="help-count" aria-live="polite"></p>
+  </div>
+</section>
+
+<section class="tight" id="topics">
+  <div class="wrap">
+    <div class="help-cats">
+{{helpCategories}}
+    </div>
+  </div>
+</section>
+
+<section class="tight">
+  <div class="wrap narrow">
+    <div class="help-list" id="help-list">
+{{helpFaq}}
+    </div>
+    <div class="empty-state card" id="help-empty" hidden>
+      <h3>No answer matches that yet</h3>
+      <p>Try a shorter word, browse the <a href="{{base}}docs/">documentation</a>, or <a href="{{base}}contact.html?topic=support">ask us</a>.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="section-head reveal"><p class="eyebrow">Still need help?</p><h2>Talk to a person</h2></div>
+    <div class="grid g3">
+      <a class="card spot reveal link-card" href="{{base}}contact.html?topic=support"><span class="feature-icon" aria-hidden="true">✉</span><h3>Contact support</h3><p>Questions about your account, setup or a problem you hit.</p><span class="more">Send a message →</span></a>
+      <a class="card spot reveal link-card" style="--d:.06s" href="{{base}}docs/"><span class="feature-icon" aria-hidden="true">▤</span><h3>Read the docs</h3><p>Step-by-step guides, the SDK and the REST API reference.</p><span class="more">Open documentation →</span></a>
+      <a class="card spot reveal link-card" style="--d:.12s" href="{{githubUrl}}/issues"><span class="feature-icon" aria-hidden="true">⌥</span><h3>Report a bug</h3><p>Found something broken? Open an issue on GitHub so everyone can follow it.</p><span class="more">Open GitHub issues →</span></a>
+    </div>
+  </div>
+</section>

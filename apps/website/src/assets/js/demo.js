@@ -1,5 +1,5 @@
 // Live demo: the Quanta engine (WebAssembly) searching a catalogue held in this page.
-import init, { Quanta, embedText, simdKernel } from "./engine/quanta_wasm.js";
+import init, { Quanta, embedText, simdKernel } from "../engine/quanta_wasm.js";
 
 const DIM = 512; // same as Quanta Cloud's built-in embedder
 const COLORS = ["#6d63ff", "#22b8a0", "#f0a540", "#e2557a", "#3b82f6", "#8b5cf6", "#0ea5e9", "#14b8a6"];
@@ -100,7 +100,7 @@ function updateStatus() {
 }
 
 async function main() {
-  const [, list] = await Promise.all([init(), fetch(new URL("./demo-products.json", import.meta.url)).then((r) => r.json())]);
+  const [, list] = await Promise.all([init(), fetch(new URL("../demo-products.json", import.meta.url)).then((r) => r.json())]);
   db = new Quanta({ dim: DIM, metric: "cosine" });
   list.forEach(add);
   $("st-engine").textContent = `Quanta ${simdKernel() === "wasm-simd128" ? "WASM SIMD" : "WASM"}`;

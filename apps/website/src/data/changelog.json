@@ -1,0 +1,55 @@
+[
+  {
+    "id": "v0-1-website",
+    "date": "2026-12-15",
+    "tag": "Website",
+    "title": "A new home for Quanta",
+    "summary": "A redesigned website that explains Quanta in plain words, with a help center, contact page and live background.",
+    "items": [
+      "Help center with searchable answers",
+      "Contact page with topic-based messages",
+      "About page and this changelog",
+      "New look with an animated, GPU-rendered background"
+    ]
+  },
+  {
+    "id": "v0-1-deploy",
+    "date": "2026-12-14",
+    "tag": "Cloud",
+    "title": "One-command deployment",
+    "summary": "Quanta Cloud ships as a Docker image with automatic HTTPS and scheduled backups.",
+    "items": [
+      "Docker Compose setup with automatic HTTPS",
+      "Scheduled backups with retention, and a restore guide",
+      "Health check command for monitoring",
+      "30-second intro film on the website"
+    ]
+  },
+  {
+    "id": "v0-1-cloud",
+    "date": "2026-12-14",
+    "tag": "Cloud",
+    "title": "Quanta Cloud, console and SDK",
+    "summary": "Everything a business needs to run search for its apps: accounts, projects, keys, sync and a dashboard.",
+    "items": [
+      "Server with accounts, projects, API keys and collections",
+      "Console to import data, test searches and manage keys",
+      "JavaScript SDK with offline sync and on-device search",
+      "REST API for any language"
+    ]
+  },
+  {
+    "id": "v0-1-engine",
+    "date": "2026-12-10",
+    "tag": "Engine",
+    "title": "The Quanta engine",
+    "summary": "The core: a vector database small enough to run on a phone.",
+    "items": [
+      "HNSW index for fast similarity search",
+      "Product quantization: 8–32× smaller vectors",
+      "Metadata filters",
+      "Disk storage with a write-ahead log",
+      "WebAssembly and Python bindings"
+    ]
+  }
+]

@@ -418,7 +418,10 @@ test("live demo searches on the device with the real engine", async () => {
   assert.equal(afterSearch, before, "searching made no network requests");
   assert.equal(await page.locator("#st-net").innerText(), "0");
 
-  if (SHOTS) await page.screenshot({ path: join(SHOTS, "website-demo.png") });
+  if (SHOTS) {
+    await page.addStyleTag({ content: ".bg-grain { display: none }" });
+    await page.screenshot({ path: join(SHOTS, "website-demo.jpg"), quality: 88 });
+  }
 
   // Scale up, then measure search latency with 10,040 records.
   await page.locator("#grow").click();
@@ -438,23 +441,25 @@ test("live demo searches on the device with the real engine", async () => {
 
 test("screenshots", { skip: !SHOTS }, async () => {
   const shots = [
-    ["", "website-home.png", {}],
-    ["", "website-home-dark.png", { theme: "dark" }],
-    ["pricing.html", "website-pricing.png", {}],
-    ["use-cases.html", "website-use-cases.png", {}],
-    ["docs/how-it-works.html", "website-docs.png", {}],
-    ["", "website-home-mobile.png", { mobile: true }],
-    ["get-started.html", "website-get-started.png", {}],
-    ["help.html", "website-help.png", {}],
-    ["contact.html", "website-contact.png", {}],
-    ["about.html", "website-about.png", {}],
-    ["", "website-home-light.png", { theme: "light" }],
-    ["docs/quickstart.html", "website-docs-mobile-dark.png", { mobile: true, theme: "dark" }],
+    ["", "website-home.jpg", {}],
+    ["", "website-home-dark.jpg", { theme: "dark" }],
+    ["pricing.html", "website-pricing.jpg", {}],
+    ["use-cases.html", "website-use-cases.jpg", {}],
+    ["docs/how-it-works.html", "website-docs.jpg", {}],
+    ["", "website-home-mobile.jpg", { mobile: true }],
+    ["get-started.html", "website-get-started.jpg", {}],
+    ["help.html", "website-help.jpg", {}],
+    ["contact.html", "website-contact.jpg", {}],
+    ["about.html", "website-about.jpg", {}],
+    ["", "website-home-light.jpg", { theme: "light" }],
+    ["docs/quickstart.html", "website-docs-mobile-dark.jpg", { mobile: true, theme: "dark" }],
   ];
   for (const [path, name, opts] of shots) {
     const { page, context } = await open(path, opts);
     await page.waitForTimeout(1500); // let scroll-in animations finish
-    await page.screenshot({ path: join(SHOTS, name) });
+    // The film grain is invisible at this size but makes PNGs several times larger.
+    await page.addStyleTag({ content: ".bg-grain { display: none }" });
+    await page.screenshot({ path: join(SHOTS, name), quality: 88 }); // JPEG: the gradients band as PNG palettes and are huge as full PNGs
     await context.close();
   }
 });

@@ -10,7 +10,7 @@ Quanta has two parts:
 * **The Quanta engine** underneath: a tiny embedded vector database (HNSW + product quantization,
   disk-backed, crash-safe) for Rust, Python and WebAssembly.
 
-![Quanta website](docs/screenshots/website-home.png)
+![Quanta website](docs/screenshots/website-home.jpg)
 
 ## Quanta Cloud
 

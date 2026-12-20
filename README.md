@@ -2,7 +2,7 @@
 
 **Semantic search that runs on your users' devices: phones, browsers and edge hardware.**
 
-[Quanta](https://vijendramane.github.io/Quanta/)
+Quanta Website: [Quanta](https://vijendramane.github.io/Quanta/)
 
 Quanta has three parts:
 

@@ -21,3 +21,15 @@ p { margin: 0; }
 .grad-text { background: var(--grad); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: grad-pan 8s ease-in-out infinite alternate; }
 @keyframes grad-pan { to { background-position: 100% 0; } }
 
+
+/* Page-to-page navigation: the header stays put while the page content cross-fades and rises
+   (Chrome, Edge, Safari 18.2+; other browsers simply navigate). */
+@view-transition { navigation: auto; }
+.site-header { view-transition-name: site-header; }
+::view-transition-old(root) { animation: vt-out .22s cubic-bezier(.4, 0, 1, 1) both; }
+::view-transition-new(root) { animation: vt-in .42s cubic-bezier(.2, .7, .2, 1) both; }
+@keyframes vt-out { to { opacity: 0; transform: translateY(-6px); } }
+@keyframes vt-in { from { opacity: 0; transform: translateY(12px); } }
+@media (prefers-reduced-motion: reduce) {
+  @view-transition { navigation: none; }
+}

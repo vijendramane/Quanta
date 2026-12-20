@@ -179,3 +179,14 @@
   .ns-live .preview-frame { transform: none; }
   .ns-body { min-height: 420px; max-height: 420px; padding: 14px; }
 }
+
+/* Studio: the moment a build finishes */
+.preview-frame.celebrate { animation: frame-in .9s var(--ease) both; position: relative; }
+.preview-frame.celebrate::after { content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+  background: linear-gradient(105deg, transparent 30%, rgb(196 181 253 / 22%) 45%, rgb(94 234 212 / 18%) 55%, transparent 70%) no-repeat;
+  background-size: 250% 100%; animation: sweep 1.3s .25s var(--ease) both; }
+@keyframes frame-in { from { opacity: 0; transform: translateY(14px) scale(.985); box-shadow: 0 0 0 0 rgb(124 108 255 / 0%); } 60% { box-shadow: 0 0 0 6px rgb(124 108 255 / 18%), var(--shadow-lg); } }
+@keyframes sweep { from { background-position: 120% 0; } to { background-position: -120% 0; opacity: 0; } }
+.stat-tile.pop { animation: pop .55s var(--ease) both; }
+@keyframes pop { from { opacity: 0; transform: translateY(10px) scale(.96); } 60% { border-color: var(--accent); } }
+@media (prefers-reduced-motion: reduce) { .preview-frame.celebrate, .preview-frame.celebrate::after, .stat-tile.pop { animation: none; } }

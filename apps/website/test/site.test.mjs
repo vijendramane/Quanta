@@ -496,7 +496,7 @@ test("Studio: CSV file to search, try it, download, host the bundle, search offl
   // 3: build and try the real widget on the in-memory bundle.
   await page.locator("#build").click();
   await page.locator('[data-panel="3"]').waitFor({ state: "visible", timeout: 20000 });
-  assert.equal(await page.locator("#st-records").innerText(), "6");
+  await page.waitForFunction(() => document.getElementById("st-records").textContent === "6"); // counts up
   const widget = page.locator("#preview quanta-search");
   await widget.evaluate((el) => (el.value = "forgot my password"));
   await page.waitForFunction(() => document.querySelector("#preview quanta-search").shadowRoot.querySelector("li .t span")?.textContent === "Reset your password");

@@ -110,9 +110,21 @@ function start() {
   let dark = root.dataset.theme !== "light" ? 1 : 0, darkTarget = dark;
   let scroll = 0, raf = 0, last = 0, t0 = performance.now() - 20000 * Math.random();
 
+  // Adaptive quality: the image is soft, so a fraction of the screen's resolution looks the same and
+  // costs far less. If the device can't keep up (weak GPU, or software rendering), step down the
+  // resolution, then the frame rate, then hold a still frame, so scrolling always stays smooth.
+  const LEVELS = [
+    { scale: 1, every: 22 },
+    { scale: 0.66, every: 26 },
+    { scale: 0.45, every: 40 },
+    { scale: 0.45, every: Infinity },
+  ];
+  const info = gl.getExtension("WEBGL_debug_renderer_info");
+  const renderer = info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : "";
+  let level = /swiftshader|llvmpipe|software|basic render/i.test(renderer) ? 2 : 0;
+  const deltas = [];
   const resize = () => {
-    // The image is soft, so a fraction of the screen's resolution looks the same and costs far less.
-    const scale = Math.min(devicePixelRatio || 1, 2) * (innerWidth < 700 ? 0.33 : 0.45);
+    const scale = Math.min(devicePixelRatio || 1, 2) * (innerWidth < 700 ? 0.33 : 0.45) * LEVELS[level].scale;
     canvas.width = Math.max(1, Math.round(innerWidth * scale));
     canvas.height = Math.max(1, Math.round(innerHeight * scale));
     gl.viewport(0, 0, canvas.width, canvas.height);
@@ -133,9 +145,22 @@ function start() {
     gl.uniform1f(u.uStrength, strength);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   };
+  let prev = 0;
   const loop = (now) => {
     raf = requestAnimationFrame(loop);
-    if (now - last < 22) return; // about 45 fps is plenty for slow motion
+    // Watch the page's real frame rate (scrolling and everything else included).
+    if (prev && now - prev < 500) deltas.push(now - prev);
+    prev = now;
+    if (deltas.length >= 45) {
+      const median = deltas.sort((a, b) => a - b)[deltas.length >> 1];
+      deltas.length = 0;
+      if (median > 24 && level < LEVELS.length - 1) {
+        level++;
+        resize();
+        draw(now);
+      }
+    }
+    if (now - last < LEVELS[level].every) return; // about 45 fps is plenty for slow motion
     last = now;
     draw(now);
   };

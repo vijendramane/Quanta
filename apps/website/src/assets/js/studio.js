@@ -320,9 +320,20 @@ function renderTry() {
   }, { once: true });
   el.addEventListener("quanta-select", (e) => e.preventDefault());
   $("#preview-url").textContent = `your-site.com/${b.name}`;
-  $("#st-records").textContent = b.entry.records.toLocaleString();
-  $("#st-size").textContent = fmtBytes(b.bytes.length);
-  $("#st-time").textContent = state.buildMs < 1000 ? `${Math.round(state.buildMs)} ms` : `${(state.buildMs / 1000).toFixed(1)} s`;
+  countUp($("#st-records"), b.entry.records, (v) => Math.round(v).toLocaleString());
+  countUp($("#st-size"), b.bytes.length, (v) => fmtBytes(Math.round(v)));
+  countUp($("#st-time"), state.buildMs, (v) => (state.buildMs < 1000 ? `${Math.round(v)} ms` : `${(v / 1000).toFixed(1)} s`));
+  // A moment of celebration: the preview glows in, the tiles light up one after another.
+  const frame = $(".preview-frame", root);
+  frame.classList.remove("celebrate");
+  void frame.offsetWidth;
+  frame.classList.add("celebrate");
+  $$(".stat-tile", root).forEach((t, i) => {
+    t.classList.remove("pop");
+    void t.offsetWidth;
+    t.style.animationDelay = `${120 + i * 90}ms`;
+    t.classList.add("pop");
+  });
   const sk = $("#st-skipped");
   sk.hidden = !b.skipped.length;
   if (b.skipped.length) sk.textContent = `${b.skipped.length} row(s) skipped, e.g. row ${b.skipped[0].index + 2}: ${b.skipped[0].reason}.`;
@@ -538,6 +549,16 @@ async function renderProjects() {
 }
 
 // ---------------------------------------------------------------- helpers
+function countUp(el, to, fmt, ms = 900) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return void (el.textContent = fmt(to));
+  const t0 = performance.now();
+  const tick = (t) => {
+    const k = Math.min(1, (t - t0) / ms);
+    el.textContent = fmt(to * (1 - (1 - k) ** 3));
+    if (k < 1) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
 function slug(s) {
   return String(s).toLowerCase().replace(/[^a-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 64);
 }

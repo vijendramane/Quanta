@@ -109,3 +109,47 @@ test("browser: sync into IndexedDB, search, reopen offline", { skip: !chromium &
     await browser.close();
   }
 });
+
+test("browser: static bundle (no server), IndexedDB, reopen offline", { skip: !chromium && "playwright not installed" }, async () => {
+  const browser = await chromium.launch();
+  try {
+    const ctx = await browser.newContext();
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await page.goto(webUrl + "/");
+    // Build in the browser, keep the files in a Map, and serve them through a fake fetch.
+    const run = () =>
+      page.evaluate(async () => {
+        const { Quanta, buildCollection, createManifest } = await import("/dist/index.js");
+        const rows = [
+          { id: "boots", name: "Trail boots", description: "waterproof hiking boots" },
+          { id: "mug", name: "Camp mug", description: "enamel cup for coffee" },
+        ];
+        let online = !!globalThis.__bundle;
+        if (!globalThis.__bundle) {
+          const built = await buildCollection("products", rows);
+          globalThis.__bundle = { m: JSON.stringify(createManifest([built])), file: built.file, bytes: built.bytes };
+          online = true;
+        }
+        const b = globalThis.__bundle;
+        const fetch = async (url) => {
+          if (globalThis.__offline) throw new TypeError("Failed to fetch");
+          return String(url).endsWith("quanta.json") ? new Response(b.m) : new Response(b.bytes);
+        };
+        const products = await Quanta.static("https://cdn.example/search/", { fetch, maxRetries: 0 }).sync("products", { intervalMs: 0 });
+        const r = await products.search({ text: "coffee cup", k: 1 });
+        return { size: products.size, top: r.results[0].id, online };
+      });
+    assert.deepEqual(await run(), { size: 2, top: "mug", online: true });
+    await page.reload();
+    await page.evaluate(() => {
+      globalThis.__offline = true;
+      globalThis.__bundle = { m: "", file: "", bytes: new Uint8Array() };
+    });
+    assert.deepEqual(await run(), { size: 2, top: "mug", online: true });
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+  }
+});

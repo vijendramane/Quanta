@@ -2,15 +2,21 @@
 
 **Semantic search that runs on your users' devices: phones, browsers and edge hardware.**
 
-Quanta has two parts:
+Quanta has three parts:
 
-* **Quanta Cloud**, the product: a hosted (or self-hosted) service with a console, API keys and a
+* **No server needed.** [Quanta Studio](https://vijendramane.github.io/Quanta/studio.html) turns a CSV or
+  JSON file into a search index in your browser. Host the two files anywhere free (GitHub Pages, Netlify,
+  your website) and add `<quanta-search src="search/">` to any page: instant, offline AI search with no
+  backend at all. The same bundle works from the SDK (`Quanta.static(url)`) and the `quanta-build` CLI.
+* **Quanta Cloud**, for live data: a hosted (or self-hosted) service with a console, API keys and a a hosted (or self-hosted) service with a console, API keys and a
   JavaScript SDK. A business puts its products, help articles or documents into Quanta once; every
   installed app keeps a synced copy and searches it on the device in a few milliseconds, even offline.
 * **The Quanta engine** underneath: a tiny embedded vector database (HNSW + product quantization,
   disk-backed, crash-safe) for Rust, Python and WebAssembly.
 
 ![Quanta website](docs/screenshots/website-home.jpg)
+
+![Quanta Studio](docs/screenshots/website-studio.jpg)
 
 ## Quanta Cloud
 
@@ -50,8 +56,9 @@ cp .env.example .env && cp quanta.example.toml quanta.toml   # set your domain i
 docker compose up -d --build                                 # HTTPS, backups and health checks included
 ```
 
-Guides on the website (built from [`apps/website`](apps/website)): [how it works](apps/website/src/docs/02-how-it-works.md),
-[quickstart](apps/website/src/docs/01-quickstart.md), [mobile apps](apps/website/src/docs/03-mobile-apps.md),
+Guides on the website (built from [`apps/website`](apps/website)): [quickstart with no server](apps/website/src/docs/01-no-server.md),
+[search widget](apps/website/src/docs/07-embed.md), [static bundles](apps/website/src/docs/04-static-bundles.md), [how it works](apps/website/src/docs/02-how-it-works.md),
+[cloud quickstart](apps/website/src/docs/01-quickstart.md), [mobile apps](apps/website/src/docs/03-mobile-apps.md),
 [JavaScript SDK](packages/sdk-js/README.md), [REST API](apps/website/src/docs/08-rest-api.md),
 [self-hosting](apps/website/src/docs/09-self-hosting.md), [configuration](apps/website/src/docs/10-configuration.md).
 
@@ -179,7 +186,7 @@ crates/quanta-python/   Python bindings (PyO3 + NumPy, + pytest suite)
 crates/quanta-server/   Quanta Cloud server (API, sync, console API, auth, backups)
 packages/sdk-js/        JavaScript SDK (offline sync, IndexedDB/file storage)
 apps/console/           Console web app (React)
-apps/website/           Product website, help center and documentation (static, GitHub Pages; see its README)
+apps/website/           Product website, Quanta Studio, help center and documentation (static, GitHub Pages; see its README)
 deploy/                 Docker Compose, Caddy and configuration templates
 Dockerfile              Quanta Cloud image (server + console)
 web/                    engine lab (browser demo of the engine)
@@ -196,9 +203,9 @@ cargo test -p quanta-server          # server: unit and end-to-end API tests
 
 # JavaScript parts need the server and WebAssembly builds first:
 ./scripts/build-wasm.sh && cargo build -p quanta-server
-(cd packages/sdk-js && npm ci && npm test)                              # SDK, incl. a real browser
+(cd packages/sdk-js && npm ci && npm test)                              # SDK, static bundles, widget, real browser
 (cd apps/console && npm ci && npm run build && npm run test:e2e)        # console end to end
-(cd apps/website && npm ci && npm test)                                 # website, links, live demo
+(cd apps/website && npm ci && npm test)                                 # website, Studio end to end, links, live demo
 ```
 
 The browser tests use Playwright (`npm install -g playwright && npx playwright install chromium`).

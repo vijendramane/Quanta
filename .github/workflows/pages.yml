@@ -1,4 +1,4 @@
-# Builds the product website (apps/website: pages, docs, live demo, engine lab) and publishes it to
+# Builds the product website (apps/website: pages, docs, Studio, search widget, live demo, engine lab) and publishes it to
 # GitHub Pages.
 #
 # One-time setup: repository Settings -> Pages -> Source: "GitHub Actions".
@@ -40,6 +40,11 @@ jobs:
         run: cargo install wasm-bindgen-cli --version 0.2.130 --locked
       - name: Build WebAssembly
         run: ./scripts/build-wasm.sh
+      - name: Build SDK (Studio and the search widget run it in the browser)
+        working-directory: packages/sdk-js
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
       - name: Build website
         working-directory: apps/website
         env:

@@ -1,12 +1,15 @@
 ---
-title: Quickstart
+title: Quickstart with Quanta Cloud
+nav: Quickstart (Cloud)
 group: Get started
-description: Create a project, add data, and search it from your app.
+description: Create a project in Quanta Cloud, add data, and sync it to your app. For the no-server setup, see the no-server quickstart.
 ---
+
+<div class="callout">No server? You don't need one. The <a href="no-server.html">no-server quickstart</a> gets search onto your site in minutes, for free. Use Quanta Cloud when you need instant updates, private collections or server-side models.</div>
 
 ## 1. Create an account and a project
 
-Sign up at [the console]({{signupUrl}}) and confirm your email address. Then create a **project**. Use one project per app or website, for example "Shop app".
+Sign up in your Quanta Cloud console (your own, [self-hosted](self-hosting.html) for free, or the hosted one when available) and confirm your email address. Then create a **project**. Use one project per app or website, for example "Shop app".
 
 ## 2. Create a collection
 

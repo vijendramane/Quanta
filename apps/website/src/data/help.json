@@ -48,6 +48,13 @@
     {
       "cat": "basics",
       "home": true,
+      "q": "Do I need a server or a database?",
+      "a": "No. Your search is a small folder of files that any website can host, including free hosts like GitHub Pages and Netlify. Each visitor's device downloads it once and searches it locally. You only need a server (Quanta Cloud) for changes in seconds, private collections or server-side AI models.",
+      "tags": "server serverless hosting database backend free static no server"
+    },
+    {
+      "cat": "basics",
+      "home": true,
       "q": "Who is it for?",
       "a": "Businesses and developers with an app or website where people search for things: shops, help centers, catalogues, manuals, recipes, courses. Your customers never need an account; they just get fast search inside your app.",
       "tags": "customers business who audience"
@@ -56,7 +63,7 @@
       "cat": "basics",
       "home": true,
       "q": "What does it cost?",
-      "a": "Self-hosting is free and open source. The hosted Quanta Cloud is free during the beta. Searches that run on your users' devices are always unlimited. See <a href=\"{{base}}pricing.html\">pricing</a>.",
+      "a": "Nothing for the no-server setup: build your search in Quanta Studio and host the files free on GitHub Pages, Netlify or your own site. Running your own Quanta Cloud server is free and open source too. Searches on devices are always unlimited.",
       "tags": "price free billing pay money plan"
     },
     {
@@ -73,9 +80,27 @@
     },
     {
       "cat": "start",
+      "q": "How do I add the search box to my website?",
+      "a": "Add two lines to your page: the script tag for quanta-search.js and a <code>&lt;quanta-search&gt;</code> tag. Studio gives you both, ready to copy. It works on plain HTML, WordPress, Shopify, Webflow, React, Vue and more.",
+      "tags": "embed widget website tag html wordpress shopify install add"
+    },
+    {
+      "cat": "start",
+      "q": "How do I update my search after publishing?",
+      "a": "Open the project again from Your projects in Studio, change the data, rebuild and upload the new files over the old ones. Visitors' devices notice the new version on their next visit and download it once. You can also rebuild automatically with npx quanta-build in a GitHub Action.",
+      "tags": "update change edit republish new data refresh version"
+    },
+    {
+      "cat": "start",
+      "q": "Is my data uploaded when I use Studio?",
+      "a": "No. Studio runs entirely in your browser: reading the file, understanding the text and building the index all happen on your device. Projects are saved in your browser only.",
+      "tags": "privacy upload studio safe data local"
+    },
+    {
+      "cat": "start",
       "home": true,
       "q": "How do I start?",
-      "a": "Open <a href=\"{{base}}get-started.html\">Get started</a>. You can try the live demo with no account, host your own Quanta Cloud with one Docker command, or request access to the hosted cloud.",
+      "a": "Open Quanta Studio (the Start free button), drop in a CSV or JSON file, and download your search. Upload the folder to any website and paste one tag where you want the search box. No account and no server needed.",
       "tags": "begin sign up account register start"
     },
     {
@@ -93,7 +118,7 @@
     {
       "cat": "start",
       "q": "How long does setup take?",
-      "a": "About ten minutes for a first project: create it, import a file, create a key, add a few lines to your app. Follow the <a href=\"{{base}}docs/quickstart.html\">quickstart</a>.",
+      "a": "A few minutes without a server: build in Studio, upload two files, paste one tag. Setting up your own Quanta Cloud server takes about ten minutes more.",
       "tags": "time minutes quick setup"
     },
     {
@@ -154,7 +179,7 @@
     {
       "cat": "hosting",
       "q": "Where can I host it for free?",
-      "a": "Any free-tier virtual machine that can run Docker works, for example Oracle Cloud's Always Free tier. Small catalogues need very little memory.",
+      "a": "The no-server setup needs only static hosting: GitHub Pages, Netlify, Cloudflare Pages or your existing website, all free. For your own Quanta Cloud server, small cloud servers start at a few dollars a month, and free tiers from Oracle Cloud or Google Cloud can work for small projects.",
       "tags": "free hosting cloud oracle"
     },
     {

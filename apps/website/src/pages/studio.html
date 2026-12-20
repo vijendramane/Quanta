@@ -1,0 +1,184 @@
+<!--
+title: Studio
+description: Quanta Studio turns a spreadsheet into instant, offline AI search for your website or app. It runs in your browser with no server, no account and no upload.
+script: js/studio.js
+bg: calm
+-->
+<section class="hero hero-small studio-hero">
+  <div class="wrap center" style="max-width:860px">
+    <p class="eyebrow"><span class="live-dot" aria-hidden="true"></span> Quanta Studio · runs in your browser</p>
+    <h1>Your data to <span class="grad-text">AI search</span> in one minute. No server.</h1>
+    <p class="lead" style="margin:16px auto 0">Drop in a spreadsheet, choose what people should search, and download a ready-made search you can host for free. Nothing you add here leaves this device.</p>
+  </div>
+</section>
+
+<section class="studio-section">
+  <div class="wrap studio" id="studio" data-site="{{siteUrl}}" data-base="{{base}}">
+    <ol class="steps" aria-label="Steps">
+      <li><button type="button" data-step="1" aria-current="step"><span>1</span>Add data</button></li>
+      <li><button type="button" data-step="2" disabled><span>2</span>Choose fields</button></li>
+      <li><button type="button" data-step="3" disabled><span>3</span>Try it</button></li>
+      <li><button type="button" data-step="4" disabled><span>4</span>Publish free</button></li>
+    </ol>
+
+    <!-- 1: data -->
+    <div class="panel" data-panel="1">
+      <label class="drop" id="drop" tabindex="0">
+        <input type="file" id="file" accept=".csv,.tsv,.json,.ndjson,.jsonl,.txt,text/csv,application/json" hidden>
+        <span class="drop-orb" aria-hidden="true"></span>
+        <strong>Drop a CSV or JSON file here</strong>
+        <span class="muted">or <u>choose a file</u> · products, help articles, docs, recipes, anything with text</span>
+        <span class="drop-note muted small">Opened on this device only. Nothing is uploaded.</span>
+      </label>
+      <div class="studio-or"><span>or start from a sample</span></div>
+      <div class="samples">
+        <button type="button" class="sample card" data-sample="products">
+          <span class="sample-icon" aria-hidden="true">🥾</span>
+          <span><strong>Outdoor shop</strong><span class="muted small">Products with prices, categories and stock</span></span>
+        </button>
+        <button type="button" class="sample card" data-sample="faq">
+          <span class="sample-icon" aria-hidden="true">💬</span>
+          <span><strong>Help center</strong><span class="muted small">Questions and answers from this website</span></span>
+        </button>
+        <button type="button" class="sample card" data-sample="paste">
+          <span class="sample-icon" aria-hidden="true">📋</span>
+          <span><strong>Paste data</strong><span class="muted small">CSV or JSON from your clipboard</span></span>
+        </button>
+      </div>
+      <form class="paste" id="paste" hidden>
+        <label for="paste-text" class="small muted">Paste CSV (first row = column names) or JSON</label>
+        <textarea id="paste-text" rows="7" spellcheck="false" placeholder="title,description,url&#10;Reset your password,Open Settings, then Security,/help/password"></textarea>
+        <div class="row-end"><button class="btn primary" type="submit">Use this data</button></div>
+      </form>
+      <p class="studio-error" id="data-error" role="alert" hidden></p>
+
+      <div class="projects" id="projects">
+        <div class="projects-head"><h2>Your projects</h2><span class="muted small">Saved in this browser only</span></div>
+        <div class="project-list" id="project-list"><p class="muted small" id="no-projects">Nothing yet. Projects you build are kept here so you can update them later.</p></div>
+      </div>
+    </div>
+
+    <!-- 2: fields -->
+    <div class="panel" data-panel="2" hidden>
+      <div class="panel-head">
+        <div>
+          <h2>Choose what people search</h2>
+          <p class="muted" id="data-summary"></p>
+        </div>
+        <label class="name-field">
+          <span class="small muted">Search name</span>
+          <input id="col-name" type="text" value="products" pattern="[A-Za-z0-9][A-Za-z0-9_\-]{0,63}" required spellcheck="false" autocomplete="off">
+        </label>
+      </div>
+      <div class="field-table-wrap">
+        <table class="field-table" id="fields">
+          <thead><tr><th>Column</th><th>Example</th><th title="Words in these columns are searched">Search in</th><th title="Shown as the result's title">Title</th><th title="Shown under the title">Description</th><th title="Category chips above the results">Chips</th><th title="Shown at the right, such as a price">Badge</th><th title="Opened when a result is chosen">Link</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <details class="advanced">
+        <summary>Advanced</summary>
+        <div class="adv-grid">
+          <label><span class="small muted">Unique id column</span><select id="id-field"></select></label>
+          <label class="check"><input type="checkbox" id="compression" checked> <span>Compress large indexes (smaller download)</span></label>
+        </div>
+      </details>
+      <div class="panel-actions">
+        <button class="btn" type="button" data-go="1">← Back</button>
+        <button class="btn primary lg shine" type="button" id="build">Build my search <span class="arrow">→</span></button>
+      </div>
+    </div>
+
+    <!-- 3: try -->
+    <div class="panel" data-panel="3" hidden>
+      <div class="try">
+        <div class="try-main">
+          <div class="panel-head"><div><h2>Try your search</h2><p class="muted">This is the exact search your visitors get. Try a question in your own words.</p></div></div>
+          <div class="preview-frame">
+            <div class="preview-bar" aria-hidden="true"><i></i><i></i><i></i><span id="preview-url">your-site.com</span></div>
+            <div class="preview-body" id="preview"></div>
+          </div>
+        </div>
+        <aside class="try-side">
+          <div class="stat-tile"><span class="muted small">Records</span><strong id="st-records">0</strong></div>
+          <div class="stat-tile"><span class="muted small">Download size</span><strong id="st-size">0</strong></div>
+          <div class="stat-tile"><span class="muted small">Built in</span><strong id="st-time">0</strong></div>
+          <div class="stat-tile"><span class="muted small">Server cost</span><strong class="grad-text">$0</strong></div>
+          <p class="muted small" id="st-skipped" hidden></p>
+          <button class="btn block" type="button" data-go="2">← Change fields</button>
+          <button class="btn primary block shine" type="button" data-go="4">Publish it free →</button>
+        </aside>
+      </div>
+    </div>
+
+    <!-- 4: publish -->
+    <div class="panel" data-panel="4" hidden>
+      <div class="publish-hero card">
+        <div>
+          <h2>Your search is ready</h2>
+          <p class="muted">Download it, put the folder on any website, and paste one line where you want the search box. It keeps working offline and updates itself when you publish new data.</p>
+        </div>
+        <div class="publish-actions">
+          <button class="btn primary lg shine" type="button" id="dl-zip">Download search (.zip)</button>
+          <div class="small muted" id="dl-detail"></div>
+        </div>
+      </div>
+
+      <div class="publish-grid">
+        <div class="card publish-step">
+          <span class="path-num">1</span>
+          <h3>Host the files, free</h3>
+          <div class="tabs" role="tablist" aria-label="Where to host">
+            <button role="tab" type="button" aria-selected="true" data-host="github">GitHub Pages</button>
+            <button role="tab" type="button" aria-selected="false" data-host="netlify">Netlify Drop</button>
+            <button role="tab" type="button" aria-selected="false" data-host="own">Your website</button>
+          </div>
+          <ol class="host-steps" data-host-panel="github">
+            <li>Unzip the download. You get a <code>search</code> folder and a sample <code>index.html</code>.</li>
+            <li>On GitHub, create a repository and choose <b>Add file → Upload files</b>. Drop both in.</li>
+            <li>Open <b>Settings → Pages</b>, set <b>Branch</b> to <code>main</code>, and save.</li>
+            <li>In a minute your search is live at <code>https://&lt;you&gt;.github.io/&lt;repo&gt;/</code>.</li>
+          </ol>
+          <ol class="host-steps" data-host-panel="netlify" hidden>
+            <li>Unzip the download.</li>
+            <li>Open <b>app.netlify.com/drop</b> and drag the unzipped folder onto the page.</li>
+            <li>That's it: Netlify gives you a live link. Free, no card needed.</li>
+          </ol>
+          <ol class="host-steps" data-host-panel="own" hidden>
+            <li>Upload the <code>search</code> folder next to your pages, so it's at <code>/search/</code>.</li>
+            <li>Works with WordPress, Shopify, Wix (custom code), Webflow, any CDN or S3 bucket.</li>
+            <li>Serving from another domain? Allow CORS on the folder (GitHub Pages and Netlify already do).</li>
+          </ol>
+        </div>
+        <div class="card publish-step">
+          <span class="path-num">2</span>
+          <h3>Add the search to your pages</h3>
+          <div class="tabs" role="tablist" aria-label="Code">
+            <button role="tab" type="button" aria-selected="true" data-code="html">HTML</button>
+            <button role="tab" type="button" aria-selected="false" data-code="js">JavaScript</button>
+            <button role="tab" type="button" aria-selected="false" data-code="react">React</button>
+          </div>
+          <div class="codeblock"><button class="copy" type="button">Copy</button><pre><code id="snippet"></code></pre></div>
+          <p class="muted small" id="snippet-note"></p>
+        </div>
+      </div>
+
+      <div class="card update-card">
+        <div>
+          <h3>Updating later</h3>
+          <p class="muted">Open this project again from <b>Your projects</b>, rebuild, and replace the files. Every visitor's device notices the new version on its next visit and downloads it once. To rebuild automatically from a CSV in your repository, use <code>npx quanta-build</code> in a GitHub Action.</p>
+        </div>
+        <a class="btn" href="{{base}}docs/static-bundles.html">Automate updates →</a>
+      </div>
+    </div>
+
+    <div class="build-overlay" id="building" hidden>
+      <div class="build-card card">
+        <div class="build-orb" aria-hidden="true"></div>
+        <strong id="build-title">Building your search…</strong>
+        <div class="bar"><i id="build-bar"></i></div>
+        <span class="muted small" id="build-detail">Understanding your text</span>
+      </div>
+    </div>
+  </div>
+</section>

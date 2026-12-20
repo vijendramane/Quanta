@@ -36,7 +36,7 @@ function idsOf(file) {
 
 test("all pages are built, with no unfilled placeholders", () => {
   const pages = htmlFiles(DIST).map((f) => relative(DIST, f)).sort();
-  for (const p of ["index.html", "get-started.html", "help.html", "contact.html", "about.html", "changelog.html", "use-cases.html", "pricing.html", "demo.html", "privacy.html", "terms.html", "security.html", "404.html", "docs/index.html", "docs/quickstart.html", "docs/how-it-works.html", "docs/self-hosting.html", "docs/configuration.html"]) {
+  for (const p of ["index.html", "get-started.html", "help.html", "contact.html", "about.html", "changelog.html", "use-cases.html", "pricing.html", "demo.html", "privacy.html", "terms.html", "security.html", "404.html", "docs/index.html", "docs/quickstart.html", "docs/how-it-works.html", "docs/self-hosting.html", "docs/configuration.html", "studio.html", "docs/no-server.html", "docs/embed.html", "docs/static-bundles.html"]) {
     assert.ok(pages.includes(p), `${p} is built`);
   }
   // The engine lab (lab/) is a standalone page copied as is.
@@ -46,7 +46,7 @@ test("all pages are built, with no unfilled placeholders", () => {
     assert.match(html, /<title>[^<]+<\/title>/);
     assert.match(html, /<meta name="description" content="[^"]{20,}"/, `${relative(DIST, f)} has a description`);
   }
-  for (const f of ["lab/index.html", "sitemap.xml", "robots.txt", "manifest.webmanifest", "assets/og.png", "assets/engine/quanta_wasm_bg.wasm", "assets/demo-products.json", "assets/media/quanta-intro.mp4", "assets/media/quanta-intro.webm", "assets/media/quanta-intro-poster.jpg", "assets/site.css", "assets/fonts/inter-var-latin.woff2", "assets/js/background.js"]) {
+  for (const f of ["lab/index.html", "sitemap.xml", "robots.txt", "manifest.webmanifest", "assets/og.png", "assets/engine/quanta_wasm_bg.wasm", "assets/demo-products.json", "assets/media/quanta-intro.mp4", "assets/media/quanta-intro.webm", "assets/media/quanta-intro-poster.jpg", "assets/site.css", "assets/fonts/inter-var-latin.woff2", "assets/js/background.js", "assets/quanta-search.js", "assets/sdk/dist/element.js", "assets/sdk/wasm/quanta_wasm_bg.wasm", "assets/bundles/demo/quanta.json", "assets/samples/faq.json"]) {
     assert.ok(existsSync(join(DIST, f)), `${f} exists`);
   }
 });
@@ -54,7 +54,8 @@ test("all pages are built, with no unfilled placeholders", () => {
 test("every internal link and anchor resolves", () => {
   const broken = [];
   for (const f of htmlFiles(DIST)) {
-    const html = readFileSync(f, "utf8").replace(/<pre[\s\S]*?<\/pre>/g, "");
+    // Code samples are text, not links.
+    const html = readFileSync(f, "utf8").replace(/<pre[\s\S]*?<\/pre>/g, "").replace(/<code>[\s\S]*?<\/code>/g, "");
     for (const [, url] of html.matchAll(/\s(?:href|src)="([^"]+)"/g)) {
       if (/^(https?:|mailto:|data:|javascript:)/.test(url)) continue;
       const [pathPart, hash] = url.split("#");
@@ -65,7 +66,8 @@ test("every internal link and anchor resolves", () => {
         broken.push(`${relative(DIST, f)}: ${url} (absolute path outside the site base)`);
         continue;
       } else target = join(dirname(f), pathPart.split("?")[0]);
-      if (target.endsWith("/")) target = join(target, "index.html");
+      // <quanta-search src="folder/"> points at a bundle folder holding quanta.json.
+      if (target.endsWith("/")) target = join(target, existsSync(join(target, "quanta.json")) ? "quanta.json" : "index.html");
       if (!existsSync(target)) {
         broken.push(`${relative(DIST, f)}: ${url}`);
         continue;
@@ -139,7 +141,7 @@ async function open(path, { mobile = false, theme, reducedMotion } = {}) {
   return { page, context, errors };
 }
 
-const PAGES = ["", "get-started.html", "help.html", "contact.html", "about.html", "changelog.html", "use-cases.html", "pricing.html", "demo.html", "security.html", "privacy.html", "terms.html", "docs/", "docs/quickstart.html", "docs/how-it-works.html", "docs/mobile-apps.html", "docs/javascript-sdk.html", "docs/rest-api.html", "docs/self-hosting.html", "docs/configuration.html"];
+const PAGES = ["", "studio.html", "docs/no-server.html", "docs/embed.html", "docs/static-bundles.html", "get-started.html", "help.html", "contact.html", "about.html", "changelog.html", "use-cases.html", "pricing.html", "demo.html", "security.html", "privacy.html", "terms.html", "docs/", "docs/quickstart.html", "docs/how-it-works.html", "docs/mobile-apps.html", "docs/javascript-sdk.html", "docs/rest-api.html", "docs/self-hosting.html", "docs/configuration.html"];
 
 test("every page loads without errors, on desktop and phone", async () => {
   for (const path of PAGES) {
@@ -163,21 +165,21 @@ test("the engine lab loads the engine", async () => {
   await context.close();
 });
 
-test("Start free and Sign in lead to working pages, and the owner is credited", async () => {
+test("Start free opens Studio, My projects opens saved projects, and the owner is credited", async () => {
   const { page, context } = await open("");
   const header = page.locator(".site-header");
-  const signup = await header.getByRole("link", { name: "Start free" }).getAttribute("href");
-  const login = await header.getByRole("link", { name: "Sign in" }).getAttribute("href");
-  // No console is configured in site.config.json, so both open the Get started page.
-  assert.equal(signup, `${BASE}get-started.html`);
-  assert.equal(login, `${BASE}get-started.html#sign-in`);
-  await header.getByRole("link", { name: "Sign in" }).click();
-  await page.waitForURL(/get-started\.html#sign-in$/);
-  await page.locator("#server").waitFor({ state: "visible" });
+  // No console is configured in site.config.json: Start free opens Quanta Studio (no server needed).
+  assert.equal(await header.getByRole("link", { name: "Start free" }).getAttribute("href"), `${BASE}studio.html`);
+  assert.equal(await header.getByRole("link", { name: "My projects" }).getAttribute("href"), `${BASE}studio.html#projects`);
+  await header.getByRole("link", { name: "Start free" }).click();
+  await page.waitForURL(/studio\.html$/);
+  await page.locator("#drop").waitFor({ state: "visible" });
   const credit = page.locator(".owner-credit");
   assert.match(await credit.innerText(), /Created and owned by Vijendra Mane/);
   assert.equal(await credit.getByRole("link").getAttribute("href"), "https://github.com/vijendramane");
-  // Hosted cloud not live yet: the early-access request is offered instead of a dead sign-up link.
+  // Get started still offers signing in to a self-hosted server and hosted early access.
+  await page.goto(`${origin}${BASE}get-started.html`);
+  assert.equal(await page.getByRole("link", { name: "Open Quanta Studio" }).getAttribute("href"), `${BASE}studio.html`);
   assert.equal(await page.getByRole("link", { name: "Request early access" }).isVisible(), true);
   assert.equal(await page.getByRole("link", { name: "Create a free account" }).isVisible(), false);
   await context.close();
@@ -439,6 +441,142 @@ test("live demo searches on the device with the real engine", async () => {
   await context.close();
 });
 
+/** Entries of a stored (uncompressed) zip, as Studio writes them. */
+function unzip(buf) {
+  const out = {};
+  const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+  let i = 0;
+  while (dv.getUint32(i, true) === 0x04034b50) {
+    assert.equal(dv.getUint16(i + 8, true), 0, "stored entries");
+    const size = dv.getUint32(i + 18, true);
+    const nameLen = dv.getUint16(i + 26, true);
+    const extra = dv.getUint16(i + 28, true);
+    const name = new TextDecoder().decode(buf.subarray(i + 30, i + 30 + nameLen));
+    const start = i + 30 + nameLen + extra;
+    out[name] = buf.subarray(start, start + size);
+    i = start + size;
+  }
+  return out;
+}
+
+test("Studio: CSV file to search, try it, download, host the bundle, search offline", async () => {
+  const { page, context, errors } = await open("studio.html");
+  const csv = [
+    "sku,title,summary,section,price,link",
+    'a1,Reset your password,"Open Settings, then Security, then choose Reset password",Account,0,/help/password',
+    "a2,Change your plan,Upgrade or downgrade from the Billing page at any time,Billing,0,/help/plan",
+    "a3,Download invoices,Every invoice is a PDF under Billing then History,Billing,0,/help/invoices",
+    "a4,Delete your account,Contact support to remove your data permanently,Account,0,/help/delete",
+    "a5,Use the mobile app,Install from the App Store or Google Play and sign in,Apps,0,/help/mobile",
+    "a6,Work offline,Saved items stay available with no connection,Apps,0,/help/offline",
+  ].join("\n");
+  await page.locator("#file").setInputFiles({ name: "help-articles.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
+
+  // 2: fields, with sensible defaults guessed from the columns.
+  await page.locator('[data-panel="2"]').waitFor({ state: "visible" });
+  assert.match(await page.locator("#data-summary").innerText(), /6 rows and 6 columns/);
+  assert.equal(await page.locator("#col-name").inputValue(), "help-articles");
+  const row = (name) => page.locator("#fields tbody tr").filter({ has: page.locator(".col-name", { hasText: new RegExp(`^${name}$`) }) });
+  const checked = (name, col) => row(name).locator("td").nth(col).locator("input").isChecked();
+  assert.equal(await checked("title", 2), true, "title is searched");
+  assert.equal(await checked("summary", 2), true, "summary is searched");
+  assert.equal(await checked("title", 3), true, "title shown as title");
+  assert.equal(await checked("summary", 4), true, "summary shown as description");
+  assert.equal(await checked("section", 5), true, "section becomes chips");
+  assert.equal(await checked("link", 7), true, "link column detected");
+  assert.equal(await page.locator("#id-field").inputValue(), "sku");
+  // Nothing to search: building is blocked.
+  await row("title").locator("td").nth(2).locator("label").click();
+  await row("summary").locator("td").nth(2).locator("label").click();
+  await row("section").locator("td").nth(2).locator("label").click();
+  assert.equal(await page.locator("#build").isDisabled(), true);
+  await row("title").locator("td").nth(2).locator("label").click();
+  await row("summary").locator("td").nth(2).locator("label").click();
+
+  // 3: build and try the real widget on the in-memory bundle.
+  await page.locator("#build").click();
+  await page.locator('[data-panel="3"]').waitFor({ state: "visible", timeout: 20000 });
+  assert.equal(await page.locator("#st-records").innerText(), "6");
+  const widget = page.locator("#preview quanta-search");
+  await widget.evaluate((el) => (el.value = "forgot my password"));
+  await page.waitForFunction(() => document.querySelector("#preview quanta-search").shadowRoot.querySelector("li .t span")?.textContent === "Reset your password");
+  const chips = await widget.evaluate((el) => [...el.shadowRoot.querySelectorAll(".chip")].map((c) => c.textContent));
+  assert.deepEqual(chips, ["All", "Account", "Apps", "Billing"]);
+
+  // 4: publish: the snippet and the zip.
+  await page.getByRole("button", { name: "Publish it free →" }).click();
+  await page.locator('[data-panel="4"]').waitFor({ state: "visible" });
+  assert.match(await page.locator("#snippet").innerText(), /<quanta-search src="search\/" collection="help-articles"/);
+  const [download] = await Promise.all([page.waitForEvent("download"), page.locator("#dl-zip").click()]);
+  assert.equal(download.suggestedFilename(), "help-articles-search.zip");
+  const { readFile } = await import("node:fs/promises");
+  const files = unzip(new Uint8Array(await readFile(await download.path())));
+  const names = Object.keys(files).sort();
+  const manifest = JSON.parse(new TextDecoder().decode(files["search/quanta.json"]));
+  const entry = manifest.collections["help-articles"];
+  assert.deepEqual(names, ["README.txt", "index.html", "search/quanta.json", `search/${entry.file}`].sort());
+  assert.equal(entry.records, 6);
+  assert.equal(entry.display.url, "link");
+
+  // The project is remembered in this browser.
+  await page.goto(`${origin}${BASE}studio.html#projects`);
+  await page.locator(".project", { hasText: "help-articles" }).waitFor();
+  assert.deepEqual(errors, []);
+  await context.close();
+
+  // Host the unzipped bundle on "another website" and open its index.html with the widget.
+  const host = await browser.newContext();
+  const site = await host.newPage();
+  const siteErrors = [];
+  site.on("pageerror", (e) => siteErrors.push(String(e)));
+  site.on("console", (m) => process.env.DEBUG_SITE && console.log("site:", m.type(), m.text()));
+  site.on("requestfailed", (r) => process.env.DEBUG_SITE && console.log("failed:", r.url(), r.failure()?.errorText));
+  let hostDown = false;
+  // The widget script comes from the Quanta website (another origin, as in real use), with CORS.
+  const html = new TextDecoder().decode(files["index.html"]).replace(/src="https?:\/\/[^"]+\/assets\/quanta-search\.js"/, `src="https://quanta-site.example${BASE}assets/quanta-search.js"`);
+  assert.match(html, /quanta-site\.example/, "sample page loads the widget from the Quanta website");
+  const TYPES = { ".js": "text/javascript", ".wasm": "application/wasm" };
+  await site.route("https://quanta-site.example/**", (route) => {
+    const path = new URL(route.request().url()).pathname.slice(BASE.length);
+    const file = join(DIST, path);
+    if (!existsSync(file)) return route.fulfill({ status: 404 });
+    return route.fulfill({ body: readFileSync(file), headers: { "content-type": TYPES[path.slice(path.lastIndexOf("."))] ?? "application/octet-stream", "access-control-allow-origin": "*" } });
+  });
+  await site.route("https://customer.example/**", (route) => {
+    const path = new URL(route.request().url()).pathname.slice(1) || "index.html";
+    if (hostDown && path.startsWith("search/")) return route.abort("internetdisconnected");
+    if (path === "index.html") return route.fulfill({ contentType: "text/html", body: html });
+    const body = files[path];
+    return body ? route.fulfill({ body: Buffer.from(body), headers: { "access-control-allow-origin": "*" } }) : route.fulfill({ status: 404 });
+  });
+  const search = async () => {
+    await site.goto("https://customer.example/");
+    const el = site.locator("quanta-search");
+    await site.waitForFunction(() => document.querySelector("quanta-search")?.collection?.size === 6, null, { timeout: 15000 });
+    await el.evaluate((x) => (x.value = "where are my invoices"));
+    await site.waitForFunction(() => document.querySelector("quanta-search").shadowRoot.querySelector("li .t span")?.textContent === "Download invoices");
+    // Choosing a result opens its link.
+    await el.evaluate((x) => x.shadowRoot.querySelector("input").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" })));
+    await site.waitForURL("https://customer.example/help/invoices");
+  };
+  await search();
+  hostDown = true; // second visit: the search folder can't be reached, the saved copy answers
+  await search();
+  assert.deepEqual(siteErrors, []);
+  await host.close();
+});
+
+test("home: the real widget searches the static sample bundle", async () => {
+  const { page, context, errors } = await open("");
+  await page.locator("#no-server").scrollIntoViewIfNeeded();
+  await page.waitForFunction(() => document.getElementById("home-search")?.shadowRoot?.querySelectorAll("li").length > 0, null, { timeout: 15000 });
+  await page.locator("#home-search").evaluate((el) => (el.value = "waterproof jacket for rain"));
+  await page.waitForFunction(() => document.getElementById("home-search").shadowRoot.querySelector("li .t span")?.textContent === "Packable Rain Jacket");
+  assert.match(await page.locator("#home-search").evaluate((el) => el.shadowRoot.querySelector(".status").textContent), /ms on this device/);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 test("screenshots", { skip: !SHOTS }, async () => {
   const shots = [
     ["", "website-home.jpg", {}],
@@ -453,6 +591,8 @@ test("screenshots", { skip: !SHOTS }, async () => {
     ["about.html", "website-about.jpg", {}],
     ["", "website-home-light.jpg", { theme: "light" }],
     ["docs/quickstart.html", "website-docs-mobile-dark.jpg", { mobile: true, theme: "dark" }],
+    ["studio.html", "website-studio.jpg", {}],
+    ["docs/embed.html", "website-widget.jpg", {}],
   ];
   for (const [path, name, opts] of shots) {
     const { page, context } = await open(path, opts);

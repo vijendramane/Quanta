@@ -1,5 +1,19 @@
 [
   {
+    "id": "v0-2-no-server",
+    "date": "2026-12-20",
+    "tag": "Product",
+    "title": "No server needed: Quanta Studio and the search widget",
+    "summary": "Build AI search in your browser, host it anywhere free, and add it to any website with one tag. No server, no account, no cost.",
+    "items": [
+      "Quanta Studio: CSV or JSON to search in a minute, entirely in your browser",
+      "<quanta-search> web component: a complete, offline search box in one tag",
+      "SDK: Quanta.static(url) syncs collections from static files, with version checks and integrity hashes",
+      "npx quanta-build: build bundles from the command line or a GitHub Action",
+      "New docs: no-server quickstart, search widget, static bundles"
+    ]
+  },
+  {
     "id": "v0-1-website",
     "date": "2026-12-15",
     "tag": "Website",

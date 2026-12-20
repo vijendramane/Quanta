@@ -8,6 +8,7 @@
           <a role="menuitem" href="{{base}}#what"><span class="mi" aria-hidden="true">✦</span><span><b>What is Quanta</b><small>The product in plain words</small></span></a>
           <a role="menuitem" href="{{base}}#how"><span class="mi" aria-hidden="true">⇄</span><span><b>How it works</b><small>From your data to every phone</small></span></a>
           <a role="menuitem" href="{{base}}#features"><span class="mi" aria-hidden="true">◇</span><span><b>Features</b><small>Fast, offline, private, synced</small></span></a>
+          <a role="menuitem" href="{{base}}studio.html" data-nav="studio.html"><span class="mi" aria-hidden="true">✚</span><span><b>Studio</b><small>Build your search, no server</small></span></a>
           <a role="menuitem" href="{{base}}demo.html" data-nav="demo.html"><span class="mi" aria-hidden="true">▶</span><span><b>Live demo</b><small>The real engine, in your browser</small></span></a>
           <a role="menuitem" href="{{base}}#film"><span class="mi" aria-hidden="true">◉</span><span><b>Watch the 30-second film</b><small>See it before you try it</small></span></a>
         </div>
@@ -19,22 +20,23 @@
         <button class="nav-link" type="button" aria-expanded="false" aria-haspopup="true">Resources <svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
         <div class="menu" role="menu">
           <a role="menuitem" href="{{base}}help.html" data-nav="help.html"><span class="mi" aria-hidden="true">?</span><span><b>Help center</b><small>Answers to common questions</small></span></a>
-          <a role="menuitem" href="{{base}}docs/quickstart.html"><span class="mi" aria-hidden="true">⚡</span><span><b>Quickstart</b><small>Search in your app in 10 minutes</small></span></a>
-          <a role="menuitem" href="{{base}}docs/self-hosting.html"><span class="mi" aria-hidden="true">⌂</span><span><b>Self-hosting</b><small>Run Quanta Cloud on your server</small></span></a>
+          <a role="menuitem" href="{{base}}docs/no-server.html"><span class="mi" aria-hidden="true">⚡</span><span><b>Quickstart</b><small>Live search in minutes, no server</small></span></a>
+          <a role="menuitem" href="{{base}}docs/embed.html"><span class="mi" aria-hidden="true">⌕</span><span><b>Search widget</b><small>One tag, any website</small></span></a>
+          <a role="menuitem" href="{{base}}docs/self-hosting.html"><span class="mi" aria-hidden="true">⌂</span><span><b>Self-hosting</b><small>Optional: run Quanta Cloud</small></span></a>
           <a role="menuitem" href="{{base}}changelog.html" data-nav="changelog.html"><span class="mi" aria-hidden="true">↻</span><span><b>Changelog</b><small>What's new in Quanta</small></span></a>
           <a role="menuitem" href="{{base}}about.html" data-nav="about.html"><span class="mi" aria-hidden="true">◎</span><span><b>About</b><small>Who builds Quanta, and why</small></span></a>
           <a role="menuitem" href="{{githubUrl}}"><span class="mi" aria-hidden="true">⌥</span><span><b>GitHub</b><small>Source code, issues, discussions</small></span></a>
         </div>
       </div>
       <a class="nav-link" href="{{base}}contact.html" data-nav="contact.html">Contact</a>
-      <div class="nav-mobile-cta"><a class="btn block" href="{{loginUrl}}">Sign in</a><a class="btn primary block" href="{{signupUrl}}">Start free</a></div>
+      <div class="nav-mobile-cta"><a class="btn block" href="{{loginUrl}}">{{loginLabel}}</a><a class="btn primary block" href="{{signupUrl}}">Start free</a></div>
     </nav>
     <div class="header-actions">
       <button class="icon-btn theme-toggle" type="button" aria-label="Switch light or dark theme">
         <svg class="moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z"/></svg>
         <svg class="sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g></svg>
       </button>
-      <a class="btn ghost hide-sm" href="{{loginUrl}}">Sign in</a>
+      <a class="btn ghost hide-sm" href="{{loginUrl}}">{{loginLabel}}</a>
       <a class="btn primary shine" href="{{signupUrl}}">Start free</a>
       <button class="icon-btn menu-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="main-nav">
         <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16"/></svg>

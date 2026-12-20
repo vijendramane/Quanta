@@ -1,5 +1,6 @@
 import { invalid } from "./errors.js";
 import { Http, type HttpOptions } from "./http.js";
+import { StaticSource, type StaticCollection, type StaticManifest, type StaticOptions } from "./static.js";
 import { SyncedCollection, type SyncOptions } from "./synced.js";
 import type {
   Collection,
@@ -34,6 +35,19 @@ export class Quanta {
 
   constructor(options: QuantaOptions) {
     this.http = new Http(options);
+  }
+
+  /**
+   * Serverless mode: use collections published as static files (by Quanta Studio,
+   * `npx quanta-build`, or `buildCollection`). No server and no API key.
+   *
+   * ```ts
+   * const quanta = Quanta.static("https://you.github.io/site/search/");
+   * const docs = await quanta.sync("docs"); // downloads once, then works offline
+   * ```
+   */
+  static static(url: string | URL, options: StaticOptions = {}): StaticQuanta {
+    return new StaticQuanta(url, options);
   }
 
   /** The project and permissions of this key. */
@@ -72,6 +86,40 @@ export class Quanta {
    */
   sync(name: string, options: SyncOptions = {}): Promise<SyncedCollection> {
     return SyncedCollection.open(this.http, name, options);
+  }
+}
+
+/** Collections published as static files. Create with `Quanta.static(url)`. */
+export class StaticQuanta {
+  readonly source: StaticSource;
+
+  constructor(url: string | URL, options: StaticOptions = {}) {
+    this.source = new StaticSource(url, options);
+  }
+
+  /** URL of the bundle's `quanta.json`. */
+  get manifestUrl(): string {
+    return this.source.manifestUrl;
+  }
+
+  /** The bundle's manifest, fetched fresh. */
+  manifest(): Promise<StaticManifest> {
+    return this.source.manifest();
+  }
+
+  /** Collections in the bundle, by name. */
+  async listCollections(): Promise<(StaticCollection & { name: string })[]> {
+    const m = await this.source.manifest();
+    return Object.entries(m.collections).map(([name, c]) => ({ name, ...c }));
+  }
+
+  /**
+   * Copy a collection to this device and search it offline. Later calls re-check the
+   * manifest (on an interval, when the device comes online, when the app is reopened)
+   * and download the file again only when it changed.
+   */
+  sync(name: string, options: SyncOptions = {}): Promise<SyncedCollection> {
+    return SyncedCollection.open(this.source, name, options);
   }
 }
 

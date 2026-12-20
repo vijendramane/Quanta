@@ -1,37 +1,38 @@
 {
   "plans": [
     {
-      "name": "Cloud Beta",
-      "for": "For teams building a new app. Everything included while we're in beta.",
-      "price": "Free",
-      "period": "during beta",
-      "badge": "Available now",
+      "name": "Free, no server",
+      "for": "Build in your browser, host the files anywhere. Ideal for websites, shops, help centers and docs.",
+      "price": "$0",
+      "period": "forever",
+      "badge": "Most popular",
       "highlight": true,
-      "cta": "Create a free account",
-      "ctaHref": "{{signupUrl}}",
+      "cta": "Open Quanta Studio",
+      "ctaHref": "{{base}}studio.html",
       "features": [
-        "Up to 10 projects",
-        "25 collections per project",
-        "2 million records per collection",
-        "10 GB storage per project",
-        "Unlimited searches on devices",
-        "Offline sync SDK for web and mobile",
-        "Built-in or bring-your-own embeddings"
+        "Quanta Studio: CSV or JSON to search in a minute",
+        "<quanta-search> widget for any website",
+        "Host free on GitHub Pages, Netlify or your site",
+        "Unlimited searches, all on the device",
+        "Works offline, updates itself",
+        "Up to ~100,000 records per collection",
+        "No account, no credit card"
       ]
     },
     {
-      "name": "Self-hosted",
-      "for": "Run Quanta Cloud on your own server. Your data never leaves your infrastructure.",
+      "name": "Self-hosted Cloud",
+      "for": "Add a server when you need changes in seconds, private collections or server-side models. Open source.",
       "price": "Free",
       "period": "open source",
       "cta": "Read the self-hosting guide",
       "ctaHref": "{{base}}docs/self-hosting.html",
       "features": [
-        "The same server, console and SDKs",
+        "Pushes changes to every device in seconds",
+        "Private collections with API keys",
+        "Console, REST API and backend SDK",
         "One Docker command to start",
         "No limits except your hardware",
-        "MIT or Apache-2.0 license",
-        "Community support on GitHub"
+        "MIT or Apache-2.0 license"
       ]
     },
     {
@@ -52,24 +53,28 @@
   ],
   "faq": [
     {
-      "q": "What does “free during beta” mean?",
-      "a": "The hosted service costs nothing while Quanta Cloud is in beta. Paid plans will come later. We'll announce them at least 60 days in advance, and you can export or self-host your data at any time."
+      "q": "Do I need a server?",
+      "a": "No. Build your search in Quanta Studio, host the two files anywhere static (GitHub Pages and Netlify are free), and add one tag to your pages. Every search runs on the visitor's device. Add Quanta Cloud only if you later need instant updates or private data."
     },
     {
-      "q": "Are searches on phones counted?",
-      "a": "No. Searches that run inside your app on the user's device never reach our servers, so they're unlimited. Only server-side (cloud) searches and data writes count toward fair-use limits."
+      "q": "Is the no-server plan really free forever?",
+      "a": "Yes. There's nothing for us to charge for: your files live on your host and searches run on your users' devices. Quanta is open source under MIT or Apache-2.0."
     },
     {
-      "q": "What happens if I go over a limit?",
-      "a": "Writes that would pass a limit are refused with a clear error. Nothing is deleted, and searches keep working. Contact us if you need more."
+      "q": "Are searches counted or limited?",
+      "a": "No. Searches run inside the browser or app on the user's device, so they're unlimited and never reach any server."
     },
     {
-      "q": "Can I move between cloud and self-hosted?",
-      "a": "Yes. It's the same software. Collections are standard Quanta files, and the server's backup command produces a folder you can restore anywhere."
+      "q": "How big can a collection be without a server?",
+      "a": "Comfortably up to around 100,000 records. A collection of 10,000 products is typically a 2 to 4 MB download, made once and then cached for offline use. Larger or fast-changing data is a better fit for Quanta Cloud, which sends only what changed."
     },
     {
-      "q": "Do you train on my data?",
-      "a": "No. Your records are used only to answer your searches. Read the privacy policy for details."
+      "q": "Can I move between no-server, self-hosted and Business?",
+      "a": "Yes. It's the same engine, file format and SDK. Your app's search code doesn't change; only where the data comes from."
+    },
+    {
+      "q": "Do you see or train on my data?",
+      "a": "No. In Studio your data never leaves your browser. With a self-hosted server it stays on your infrastructure. Read the privacy policy for details."
     }
   ]
 }

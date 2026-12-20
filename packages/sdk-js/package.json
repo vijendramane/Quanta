@@ -1,10 +1,12 @@
 {
   "name": "quanta-sdk",
   "version": "0.1.0",
-  "description": "Quanta SDK: sync a Quanta Cloud collection to the device and search it offline, or call the Quanta API from your backend.",
+  "description": "Quanta SDK: instant offline AI search. Sync a collection from Quanta Cloud or from static files (no server), and search it on the device.",
   "license": "MIT OR Apache-2.0",
   "type": "module",
-  "sideEffects": false,
+  "sideEffects": [
+    "./dist/element.js"
+  ],
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
@@ -16,11 +18,16 @@
       "types": "./dist/node.d.ts",
       "import": "./dist/node.js"
     },
+    "./element": {
+      "types": "./dist/element.d.ts",
+      "import": "./dist/element.js"
+    },
     "./wasm/quanta_wasm_bg.wasm": "./wasm/quanta_wasm_bg.wasm"
   },
   "files": [
     "dist",
     "wasm",
+    "bin",
     "README.md"
   ],
   "engines": {
@@ -48,5 +55,8 @@
   "devDependencies": {
     "typescript": "^5.9.0",
     "@types/node": "^22.0.0"
+  },
+  "bin": {
+    "quanta-build": "./bin/quanta-build.mjs"
   }
 }

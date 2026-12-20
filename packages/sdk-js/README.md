@@ -1,13 +1,41 @@
 # quanta-sdk
 
-JavaScript / TypeScript SDK for **Quanta Cloud**. It covers two jobs:
+JavaScript / TypeScript SDK for **Quanta**: instant AI search that runs on the user's device and keeps working offline.
 
-- **In your app** (web, PWA, Capacitor/Ionic, Electron): keep a copy of a collection on the device and search it in about a millisecond, **offline**.
+- **No server** (static files on any host): build a collection once, host it on GitHub Pages, Netlify or your website, and search it on every device. No API key.
+- **In your app** with **Quanta Cloud** (web, PWA, Capacitor/Ionic, Electron): keep a synced copy on the device, updated in seconds.
 - **On your backend** (Node.js, Bun, Deno, edge functions): create collections, add and delete records, and search in the cloud.
+- **`<quanta-search>`**: a complete search box for any web page, in one tag.
 
 ```bash
 npm install quanta-sdk
 ```
+
+## No server: static bundles
+
+Build a bundle from a CSV or JSON file (or use [Quanta Studio](https://vijendramane.github.io/Quanta/studio.html) in the browser):
+
+```bash
+npx -p quanta-sdk quanta-build products.csv --out public/search --text name,description
+```
+
+Search it from any page or app:
+
+```ts
+import { Quanta } from "quanta-sdk";
+
+const products = await Quanta.static("/search/").sync("products"); // downloads once, then offline
+const { results } = await products.search({ text: "boots for wet hikes", k: 5, filter: { in_stock: true } });
+```
+
+Or drop in the ready-made search box:
+
+```html
+<script type="module">import "quanta-sdk/element";</script>
+<quanta-search src="/search/" collection="products" placeholder="Search products"></quanta-search>
+```
+
+Devices re-check `quanta.json` on launch, every minute and when they come back online, and download the index again only when its version changed (each file is checked against its SHA-256). Build from code with `buildCollection(name, rows, options)` + `createManifest([...])` (browser or Node) or `writeStaticBundle(dir, [...])` from `quanta-sdk/node`. Details: [static bundles](../../apps/website/src/docs/04-static-bundles.md), [search widget](../../apps/website/src/docs/07-embed.md).
 
 ## Two kinds of key
 

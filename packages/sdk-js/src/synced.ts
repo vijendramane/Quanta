@@ -1,5 +1,6 @@
 import { QuantaError, invalid } from "./errors.js";
-import { type Http, isBrowser } from "./http.js";
+import { Http, isBrowser } from "./http.js";
+import { StaticSource, type StaticDisplay } from "./static.js";
 import { defaultStorage, type SavedMeta, type SyncStorage } from "./storage.js";
 import type { EmbeddingSpec, Hit, Metric, SearchOptions, SearchResult, StoredRecord, Vector } from "./types.js";
 import { decodeVector, fnv1a, toF32 } from "./vector.js";
@@ -74,7 +75,7 @@ export class SyncedCollection {
   private closed = false;
 
   private constructor(
-    private readonly http: Http,
+    private readonly remote: Http | StaticSource,
     readonly name: string,
     private readonly storage: SyncStorage,
     private readonly key: string,
@@ -82,13 +83,16 @@ export class SyncedCollection {
   ) {}
 
   /** @internal use `quanta.sync(name)` */
-  static async open(http: Http, name: string, options: SyncOptions): Promise<SyncedCollection> {
+  static async open(remote: Http | StaticSource, name: string, options: SyncOptions): Promise<SyncedCollection> {
     if (!name) throw invalid("collection name is required");
     await loadEngine(options.wasm);
     const storage = options.storage ?? defaultStorage();
-    // Namespaced by server and key so two projects never share a local copy.
-    const key = `${fnv1a(http.baseUrl)}-${fnv1a(http.apiKey)}-${name}`;
-    const c = new SyncedCollection(http, name, storage, key, options);
+    // Namespaced by server and key (or bundle URL) so two projects never share a local copy.
+    const key =
+      remote instanceof StaticSource
+        ? `static-${fnv1a(remote.manifestUrl)}-${name}`
+        : `${fnv1a(remote.baseUrl)}-${fnv1a(remote.apiKey)}-${name}`;
+    const c = new SyncedCollection(remote, name, storage, key, options);
     let saved = null;
     try {
       saved = await storage.load(key);
@@ -119,6 +123,18 @@ export class SyncedCollection {
   /** Vector dimension. */
   get dimension(): number {
     return this.db.dim;
+  }
+  /** Static bundles: which metadata fields a UI should show (title, body, ...), saved for offline use. */
+  get display(): StaticDisplay | null {
+    return this.meta.display ?? null;
+  }
+  /** True when this collection comes from a static bundle (no server). */
+  get isStatic(): boolean {
+    return this.remote instanceof StaticSource;
+  }
+  /** Version of the static bundle on the device, or the server's ETag. */
+  get version(): string | null {
+    return this.meta.etag;
   }
   /** Server sequence number the local copy is current to. */
   get seq(): number {
@@ -250,11 +266,17 @@ export class SyncedCollection {
     const spec = this.meta.embedding;
     if (!spec) throw invalid(`collection "${this.name}" has no embedding model; search with \`vector\``);
     if (spec.on_device) return embedText((spec.query_prefix ?? "") + text, this.dimension);
+    if (!(this.remote instanceof Http)) {
+      throw invalid(
+        `collection "${this.name}" uses ${spec.model}, which cannot run on the device; pass \`embed\` to sync() or search by \`vector\``,
+      );
+    }
+    const http = this.remote;
     const hit = this.embedCache.get(text);
     if (hit) return hit;
     let vecs: number[][];
     try {
-      const r = await this.http.json<{ embeddings: number[][] }>(
+      const r = await http.json<{ embeddings: number[][] }>(
         "POST",
         `/v1/collections/${encodeURIComponent(this.name)}/embed`,
         { body: { texts: [text], purpose: "query" }, idempotent: true },
@@ -279,18 +301,20 @@ export class SyncedCollection {
 
   private async runSync(): Promise<SyncReport> {
     const started = now();
-    if (!this.db) return this.downloadSnapshot(started);
+    if (this.remote instanceof StaticSource) return this.syncStatic(this.remote, started);
+    const http = this.remote;
+    if (!this.db) return this.downloadSnapshot(http, started);
     let upserted = 0;
     let deleted = 0;
     let since = this.meta.seq;
     const limit = this.options.pageSize;
     for (;;) {
-      const page = await this.http.json<ChangePage>(
+      const page = await http.json<ChangePage>(
         "GET",
         `/v1/collections/${encodeURIComponent(this.name)}/changes`,
         { query: { since, limit } },
       );
-      if (page.reset) return this.downloadSnapshot(started);
+      if (page.reset) return this.downloadSnapshot(http, started);
       for (const u of page.upserts) {
         this.db.upsert(u.id, decodeVector(u.vector), u.metadata ?? undefined);
         upserted++;
@@ -314,9 +338,31 @@ export class SyncedCollection {
     };
   }
 
-  private async downloadSnapshot(started: number): Promise<SyncReport> {
+  /** Static bundle: re-download the image only when the manifest's version changed. */
+  private async syncStatic(src: StaticSource, started: number): Promise<SyncReport> {
+    const manifest = await src.manifest();
+    const entry = manifest.collections[this.name];
+    if (!entry) {
+      const names = Object.keys(manifest.collections);
+      throw new QuantaError(
+        "not_found",
+        `collection "${this.name}" is not in ${src.manifestUrl}` + (names.length ? ` (it has: ${names.join(", ")})` : ""),
+        404,
+      );
+    }
+    if (this.db && this.meta.etag === entry.version) {
+      this.meta = { ...this.meta, syncedAt: Date.now() };
+      if (entry.display) this.meta.display = entry.display;
+      return { kind: "unchanged", upserted: 0, deleted: 0, seq: this.meta.seq, tookMs: round2(now() - started) };
+    }
+    const bytes = await src.download(this.name, entry);
+    const seq = this.meta ? this.meta.seq + 1 : 1;
+    return this.install(bytes, seq, entry.version, entry.embedding ?? null, started, entry.display);
+  }
+
+  private async downloadSnapshot(http: Http, started: number): Promise<SyncReport> {
     const headers: Record<string, string> = { accept: "application/vnd.quanta.qdb" };
-    const res = await this.http.raw("GET", `/v1/collections/${encodeURIComponent(this.name)}/snapshot`, { headers });
+    const res = await http.raw("GET", `/v1/collections/${encodeURIComponent(this.name)}/snapshot`, { headers });
     const bytes = new Uint8Array(await res.arrayBuffer());
     const seq = Number(res.headers.get("x-quanta-seq") ?? "0");
     let embedding: EmbeddingSpec | null = null;
@@ -328,6 +374,17 @@ export class SyncedCollection {
         embedding = null;
       }
     }
+    return this.install(bytes, seq, res.headers.get("etag"), embedding, started);
+  }
+
+  private async install(
+    bytes: Uint8Array,
+    seq: number,
+    etag: string | null,
+    embedding: EmbeddingSpec | null,
+    started: number,
+    display?: StaticDisplay,
+  ): Promise<SyncReport> {
     let db: WasmQuanta;
     try {
       db = WasmQuanta.fromBytes(bytes);
@@ -342,10 +399,11 @@ export class SyncedCollection {
       format: 1,
       collection: this.name,
       seq,
-      etag: res.headers.get("etag"),
+      etag,
       embedding,
       syncedAt: Date.now(),
     };
+    if (display) this.meta.display = display;
     await this.persist();
     return { kind: "snapshot", upserted: db.size, deleted: 0, seq, tookMs: round2(now() - started) };
   }

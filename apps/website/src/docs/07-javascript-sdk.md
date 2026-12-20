@@ -24,6 +24,20 @@ const quanta = new Quanta({
 
 The SDK refuses a secret key inside a web page.
 
+## No server: static bundles
+
+`Quanta.static(url)` reads collections published as plain files (by [Studio]({{base}}studio.html), `quanta-build` or `buildCollection`). No API key is needed.
+
+```js
+const quanta = Quanta.static("https://example.com/search/");
+await quanta.listCollections();                  // from quanta.json
+const products = await quanta.sync("products");  // same SyncedCollection as below
+products.isStatic;  // true
+products.version;   // version on the device; changes when you publish
+```
+
+Building bundles: `buildCollection(name, rows, options)`, `createManifest(built[])`, `parseCsv(text)` and `parseJsonRows(text)` work in browsers and Node; `writeStaticBundle(dir, built[])` (from `quanta-sdk/node`) writes the folder. See [static bundles](static-bundles.html).
+
 ## Sync a collection to the device
 
 ```ts

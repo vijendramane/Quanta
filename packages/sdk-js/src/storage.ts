@@ -12,6 +12,8 @@ export interface SavedMeta {
   etag: string | null;
   embedding: import("./types.js").EmbeddingSpec | null;
   syncedAt: number;
+  /** Static bundles: display hints from the manifest, so UIs look the same offline. */
+  display?: import("./static.js").StaticDisplay;
 }
 
 /** Where synced collections are kept between app launches. */

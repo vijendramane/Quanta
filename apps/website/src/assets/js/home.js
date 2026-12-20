@@ -8,3 +8,4 @@ import "./home/bento.js";
 import "./home/race.js";
 import "./home/counters.js";
 import "./home/video.js";
+import "./home/noserver.js";

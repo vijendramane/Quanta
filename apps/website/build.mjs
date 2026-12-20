@@ -18,6 +18,7 @@ import { cp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { createServer } from "node:http";
 import { extname, join, normalize } from "node:path";
+import { pathToFileURL } from "node:url";
 import { Marked } from "marked";
 
 const HERE = new URL(".", import.meta.url).pathname;
@@ -54,9 +55,10 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&
 /** Plain {{name}} values: configuration plus a few computed ones. */
 const plainVars = {
   ...cfg,
-  // With no live console configured, the buttons open the Get started page instead of a dead link.
-  signupUrl: cfg.consoleUrl ? `${cfg.consoleUrl}/signup` : `${cfg.base}get-started.html`,
-  loginUrl: cfg.consoleUrl ? `${cfg.consoleUrl}/login` : `${cfg.base}get-started.html#sign-in`,
+  // With no live console configured, "Start free" opens Quanta Studio, which needs no server or account.
+  signupUrl: cfg.consoleUrl ? `${cfg.consoleUrl}/signup` : `${cfg.base}studio.html`,
+  loginUrl: cfg.consoleUrl ? `${cfg.consoleUrl}/login` : `${cfg.base}studio.html#projects`,
+  loginLabel: cfg.consoleUrl ? "Sign in" : "My projects",
   consoleHost: cfg.consoleUrl ? new URL(cfg.consoleUrl).host : "",
   ownerInitial: (cfg.owner || cfg.name).trim().charAt(0).toUpperCase(),
   version,
@@ -358,6 +360,33 @@ async function build() {
   if (!existsSync(join(wasm, "quanta_wasm_bg.wasm"))) throw new Error("run scripts/build-wasm.sh first (needed for the live demo)");
   await mkdir(join(OUT, "assets/engine"), { recursive: true });
   for (const f of ["quanta_wasm.js", "quanta_wasm_bg.wasm"]) await cp(join(wasm, f), join(OUT, "assets/engine", f));
+
+  // The SDK in the browser: Quanta Studio, <quanta-search> and the static-bundle docs use it.
+  const sdk = join(ROOT, "packages/sdk-js");
+  if (!existsSync(join(sdk, "dist/element.js"))) throw new Error("build the SDK first: (cd packages/sdk-js && npm ci && npm run build)");
+  await mkdir(join(OUT, "assets/sdk/dist"), { recursive: true });
+  await mkdir(join(OUT, "assets/sdk/wasm"), { recursive: true });
+  for (const f of await readdir(join(sdk, "dist"))) {
+    if (f.endsWith(".js") && f !== "node.js") await cp(join(sdk, "dist", f), join(OUT, "assets/sdk/dist", f));
+  }
+  for (const f of ["quanta_wasm.js", "quanta_wasm_bg.wasm"]) await cp(join(wasm, f), join(OUT, "assets/sdk/wasm", f));
+  // One short URL for the drop-in component.
+  await writeOut("assets/quanta-search.js", `// <quanta-search>: drop-in offline search. Docs: ${cfg.siteUrl}/docs/embed.html\nimport "./sdk/dist/element.js";\n`);
+  // A live sample bundle, so every snippet on the site works as written.
+  const { buildCollection, writeStaticBundle } = await import(pathToFileURL(join(sdk, "dist/node.js")).href);
+  const catalogue = csvToObjects(await readFile(join(ROOT, "examples/data/products.csv"), "utf8"));
+  const sample = await buildCollection("products", catalogue, {
+    text: (r) => `${r.name}. ${r.description}`,
+    display: { title: "name", body: "description", subtitle: "category", badge: "price" },
+    description: "Sample outdoor-shop catalogue",
+  });
+  await writeStaticBundle(join(OUT, "assets/bundles/demo"), [sample], { name: "Quanta sample" });
+  // Studio sample: this site's own help center as rows.
+  const topics = Object.fromEntries(help.categories.map((c) => [c.id, c.title]));
+  await writeOut(
+    "assets/samples/faq.json",
+    JSON.stringify(help.faq.map((f, i) => ({ id: `faq-${i + 1}`, question: f.q, answer: f.a, topic: topics[f.cat] ?? f.cat, url: `${cfg.base}help.html#${f.cat}` }))),
+  );
 
   // The engine lab (benchmarks of HNSW/PQ settings in the browser), published at /lab/.
   if (existsSync(join(ROOT, "web/pkg/quanta_wasm_bg.wasm"))) await cp(join(ROOT, "web"), join(OUT, "lab"), { recursive: true });

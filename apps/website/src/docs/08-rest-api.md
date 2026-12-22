@@ -94,7 +94,7 @@ Returns `{ "upserted": 2, "seq": 1042 }`. A batch is all-or-nothing: if one reco
 | `k` | 10 | Number of results (max 1,000) |
 | `filter` | – | See [filters](filters.html) |
 | `ef` | collection setting | Search breadth |
-| `exact` | `false` | Compare against every record |
+| `exact` | by size | Compare against every record. Default: on up to about 20,000 records (at 512 dimensions) unless `ef` is given, off above |
 | `include_metadata` | `true` | |
 | `include_vectors` | `false` | |
 

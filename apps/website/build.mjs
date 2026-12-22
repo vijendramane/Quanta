@@ -14,6 +14,7 @@
 //
 //   node build.mjs            build
 //   node build.mjs --serve    build and serve on http://localhost:4321 (PORT to change)
+import { execFileSync } from "node:child_process";
 import { cp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { createServer } from "node:http";
@@ -62,6 +63,7 @@ const plainVars = {
   consoleHost: cfg.consoleUrl ? new URL(cfg.consoleUrl).host : "",
   ownerInitial: (cfg.owner || cfg.name).trim().charAt(0).toUpperCase(),
   version,
+  sdkUrl: `${cfg.siteUrl}/assets/sdk/quanta-search-${version}.tgz`,
   year: String(new Date().getUTCFullYear()),
   contactLine: cfg.contactEmail
     ? `<a href="mailto:${esc(cfg.contactEmail)}">${esc(cfg.contactEmail)}</a>`
@@ -370,6 +372,8 @@ async function build() {
     if (f.endsWith(".js") && f !== "node.js") await cp(join(sdk, "dist", f), join(OUT, "assets/sdk/dist", f));
   }
   for (const f of ["quanta_wasm.js", "quanta_wasm_bg.wasm"]) await cp(join(wasm, f), join(OUT, "assets/sdk/wasm", f));
+  // The npm package itself: `npm install <this URL>` works without the npm registry.
+  execFileSync("npm", ["pack", "--ignore-scripts", "--silent", "--pack-destination", join(OUT, "assets/sdk")], { cwd: sdk, shell: process.platform === "win32" });
   // One short URL for the drop-in component.
   await writeOut("assets/quanta-search.js", `// <quanta-search>: drop-in offline search. Docs: ${cfg.siteUrl}/docs/embed.html\nimport "./sdk/dist/element.js";\n`);
   // A live sample bundle, so every snippet on the site works as written.
@@ -377,7 +381,7 @@ async function build() {
   const catalogue = csvToObjects(await readFile(join(ROOT, "examples/data/products.csv"), "utf8"));
   const sample = await buildCollection("products", catalogue, {
     text: (r) => `${r.name}. ${r.description}`,
-    display: { title: "name", body: "description", subtitle: "category", badge: "price" },
+    display: { title: "name", body: "description", subtitle: "category", badge: "price", currency: "USD" },
     description: "Sample outdoor-shop catalogue",
   });
   await writeStaticBundle(join(OUT, "assets/bundles/demo"), [sample], { name: "Quanta sample" });

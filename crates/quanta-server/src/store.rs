@@ -611,16 +611,24 @@ impl Store {
         h.db.read().get(id)
     }
 
+    /// With `auto_exact`, small collections are compared in full: it takes about a millisecond
+    /// and never misses a match, which the approximate index can.
     pub fn search_blocking(
         &self,
         h: &Handle,
         vector: &[f32],
-        opts: &SearchOptions,
+        mut opts: SearchOptions,
+        auto_exact: bool,
         include_vectors: bool,
     ) -> ApiResult<Vec<Hit>> {
+        /// Records x dimension compared per query; the SDK uses the same limit on devices.
+        const EXACT_LIMIT: usize = 20_000 * 512;
         h.touch();
         let db = h.db.read();
-        let hits = db.search(vector, opts)?;
+        if auto_exact && db.len().saturating_mul(vector.len()) <= EXACT_LIMIT {
+            opts = opts.exact(true);
+        }
+        let hits = db.search(vector, &opts)?;
         Ok(hits
             .into_iter()
             .map(|r| {

@@ -8,6 +8,7 @@ export {
   StaticSource,
   buildCollection,
   createManifest,
+  decodeText,
   builtinEmbedding,
   guessDisplay,
   parseCsv,

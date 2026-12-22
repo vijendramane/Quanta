@@ -3,7 +3,7 @@
     <div class="reveal">
       <p class="eyebrow">For developers</p>
       <h2 style="font-size:clamp(28px,4vw,38px)">One tag. Or ten lines. Your choice.</h2>
-      <p class="muted" style="margin-top:14px; font-size:18px">Drop <code>&lt;quanta-search&gt;</code> into any page, or build your own UI with <code>quanta-sdk</code>. Start from static files with no server; add Quanta Cloud later for instant updates and private data, without changing your search code.</p>
+      <p class="muted" style="margin-top:14px; font-size:18px">Drop <code>&lt;quanta-search&gt;</code> into any page, or build your own UI with <code>quanta-search</code>. Start from static files with no server; add Quanta Cloud later for instant updates and private data, without changing your search code.</p>
       <div class="hero-cta"><a class="btn primary" href="{{base}}docs/no-server.html">Read the quickstart</a><a class="btn" href="{{base}}docs/embed.html">Search widget</a></div>
     </div>
     <div data-tabs class="reveal" style="--d:.1s">
@@ -24,7 +24,7 @@
   collection=<span class="tok-s">"products"</span>
   placeholder=<span class="tok-s">"Search products"</span>&gt;
 &lt;/quanta-search&gt;</code></pre>
-      <pre class="code" data-panel="static" hidden><code><span class="tok-k">import</span> { Quanta } <span class="tok-k">from</span> <span class="tok-s">"quanta-sdk"</span>;
+      <pre class="code" data-panel="static" hidden><code><span class="tok-k">import</span> { Quanta } <span class="tok-k">from</span> <span class="tok-s">"quanta-search"</span>;
 
 <span class="tok-c">// Files you host anywhere. No server, no key.</span>
 <span class="tok-k">const</span> quanta = Quanta.static(<span class="tok-s">"/search/"</span>);
@@ -34,7 +34,7 @@
   text: <span class="tok-s">"boots for wet hikes"</span>,
   filter: { in_stock: <span class="tok-k">true</span>, price: { $lte: <span class="tok-s">150</span> } },
 });</code></pre>
-      <pre class="code" data-panel="app" hidden><code><span class="tok-k">import</span> { Quanta } <span class="tok-k">from</span> <span class="tok-s">"quanta-sdk"</span>;
+      <pre class="code" data-panel="app" hidden><code><span class="tok-k">import</span> { Quanta } <span class="tok-k">from</span> <span class="tok-s">"quanta-search"</span>;
 
 <span class="tok-k">const</span> quanta = <span class="tok-k">new</span> Quanta({
   apiKey: <span class="tok-s">"qk_public_…"</span>,

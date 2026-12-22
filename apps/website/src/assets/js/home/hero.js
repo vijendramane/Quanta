@@ -1,12 +1,12 @@
-// The hero's search bar: types what people say, shows what Quanta understood and what it found.
+// The hero's search bar: types what people say, shows the words Quanta matched and what it found.
 import { $, reduced, onVisible, sleep } from "../lib.js";
 
 const text = $("hq-text"), meaning = $("hq-meaning"), result = $("hq-result"), box = $("hero-query");
 const SCENES = [
-  { q: "boots for wet hikes", m: ["waterproof", "hiking", "footwear"], r: "Trailblazer Hiking Boots", ms: "1.3" },
-  { q: "how do I send it back", m: ["returns", "refund", "order"], r: "Returns & refunds · help article", ms: "0.9" },
-  { q: "something warm for camping", m: ["insulated", "outdoor", "sleeping"], r: "Down Sleeping Bag, −5 °C", ms: "1.1" },
-  { q: "fix a dripping tap", m: ["faucet", "leak", "repair"], r: "Faucet repair manual · page 14", ms: "1.6" },
+  { q: "boots for wet hikes", m: ["boots", "wet", "hiking"], r: "Trailblazer Hiking Boots", ms: "1.3" },
+  { q: "how do i reset my pasword", m: ["reset", "password", "typo forgiven"], r: "Reset your password · help article", ms: "0.9" },
+  { q: "waterproof jacket for rain", m: ["waterproof", "jacket", "rain"], r: "Packable Rain Jacket", ms: "1.1" },
+  { q: "repair a leaking faucet", m: ["faucet", "leak", "repair"], r: "Faucet leaks: repair manual · page 14", ms: "1.6" },
 ];
 
 if (text && !reduced) {

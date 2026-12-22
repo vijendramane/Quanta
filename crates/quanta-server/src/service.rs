@@ -348,7 +348,7 @@ pub struct SearchRequest {
     #[serde(default)]
     pub ef: Option<usize>,
     #[serde(default)]
-    pub exact: bool,
+    pub exact: Option<bool>,
     #[serde(default = "yes")]
     pub include_metadata: bool,
     #[serde(default)]
@@ -395,11 +395,12 @@ pub async fn search(
         });
     }
     let mut opts = SearchOptions::new(req.k)
-        .exact(req.exact)
+        .exact(req.exact.unwrap_or(false))
         .include_metadata(req.include_metadata);
     if let Some(ef) = req.ef {
         opts = opts.ef(ef);
     }
+    let auto_exact = req.exact.is_none() && req.ef.is_none();
     if let Some(f) = &req.filter
         && !f.is_null()
     {
@@ -409,7 +410,7 @@ pub async fn search(
     let store = state.store.clone();
     let include_vectors = req.include_vectors;
     let results = tokio::task::spawn_blocking(move || {
-        store.search_blocking(&handle, &vector, &opts, include_vectors)
+        store.search_blocking(&handle, &vector, opts, auto_exact, include_vectors)
     })
     .await??;
     state.usage.add(&info.project_id, metric::SEARCHES, 1);

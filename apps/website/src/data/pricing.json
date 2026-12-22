@@ -15,7 +15,7 @@
         "Host free on GitHub Pages, Netlify or your site",
         "Unlimited searches, all on the device",
         "Works offline, updates itself",
-        "Up to ~100,000 records per collection",
+        "Comfortable up to ~20,000 records per collection",
         "No account, no credit card"
       ]
     },
@@ -66,7 +66,7 @@
     },
     {
       "q": "How big can a collection be without a server?",
-      "a": "Comfortably up to around 100,000 records. A collection of 10,000 products is typically a 2 to 4 MB download, made once and then cached for offline use. Larger or fast-changing data is a better fit for Quanta Cloud, which sends only what changed."
+      "a": "Comfortably up to around 20,000 records. 1,000 products are a download of about 0.7 MB and 10,000 products about 7 MB (more with long descriptions), made once per version and then kept for offline use. Larger or fast-changing data is a better fit for Quanta Cloud, which sends only what changed."
     },
     {
       "q": "Can I move between no-server, self-hosted and Business?",

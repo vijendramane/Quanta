@@ -15,7 +15,7 @@ The JavaScript SDK runs anywhere WebAssembly and IndexedDB are available. That c
 Your code is the same as on the web:
 
 ```ts
-import { Quanta } from "quanta-sdk";
+import { Quanta } from "quanta-search";
 
 const quanta = new Quanta({ apiKey: "qk_public_…", baseUrl: "{{apiUrl}}" });
 const products = await quanta.sync("products");
@@ -30,7 +30,7 @@ The collection is saved in the app's IndexedDB, so it survives restarts and open
 
 ### Capacitor checklist
 
-1. `npm install quanta-sdk` in your web app and build it as usual (Vite, Angular, React).
+1. `npm install {{sdkUrl}}` in your web app and build it as usual (Vite, Angular, React).
 2. Run `npx cap sync`. The `.wasm` file is bundled with your web assets.
 3. If you set a Content-Security-Policy, allow `'wasm-unsafe-eval'` in `script-src` and your Quanta URL in `connect-src`.
 4. Use a **publishable key** with no allowed-origins restriction. Native WebViews use origins like `capacitor://localhost` and `https://localhost`. Restricting the key to specific collections is a good idea.

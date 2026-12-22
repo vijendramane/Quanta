@@ -60,6 +60,9 @@ interface ChangePage {
  * A collection copied to this device. Searches run locally (no network, ~1 ms);
  * `sync()` downloads only what changed since last time.
  */
+/** Numbers compared per query (records x dimension) up to which search is exhaustive by default. */
+const EXACT_LIMIT = 20_000 * 512;
+
 export class SyncedCollection {
   private db!: WasmQuanta;
   private meta!: SavedMeta;
@@ -187,7 +190,14 @@ export class SyncedCollection {
       const opts: Record<string, unknown> = { includeMetadata: options.includeMetadata ?? true };
       if (options.filter !== undefined) opts.filter = options.filter;
       if (options.ef !== undefined) opts.ef = options.ef;
-      if (options.exact) opts.exact = true;
+      if (options.exact !== undefined) opts.exact = options.exact;
+      else if (options.ef === undefined) {
+        // Up to about 20,000 records, comparing every one takes a few milliseconds and never
+        // misses a match. Above that, walk the index, widely for the built-in embedder: its
+        // sparse vectors have few close neighbours, which makes the graph harder to follow.
+        if (this.size * this.dimension <= EXACT_LIMIT) opts.exact = true;
+        else if (this.meta.embedding?.kind === "hash") opts.ef = 400;
+      }
       let raw: { id: string; distance: number; metadata?: Record<string, unknown> | null }[];
       try {
         raw = this.db.search(query, k, opts);
@@ -341,7 +351,7 @@ export class SyncedCollection {
   /** Static bundle: re-download the image only when the manifest's version changed. */
   private async syncStatic(src: StaticSource, started: number): Promise<SyncReport> {
     const manifest = await src.manifest();
-    const entry = manifest.collections[this.name];
+    const entry = Object.hasOwn(manifest.collections, this.name) ? manifest.collections[this.name] : undefined;
     if (!entry) {
       const names = Object.keys(manifest.collections);
       throw new QuantaError(

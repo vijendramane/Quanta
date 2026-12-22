@@ -73,7 +73,10 @@ export interface SearchOptions {
   filter?: Filter;
   /** Search breadth; higher is more accurate and slower. */
   ef?: number;
-  /** Exact (brute-force) search instead of the index. */
+  /**
+   * Compare every record instead of using the index. On the device this is the default for
+   * collections up to about 20,000 records, unless `ef` is given; `false` forces the index.
+   */
   exact?: boolean;
   /** Include metadata in results (default true). */
   includeMetadata?: boolean;

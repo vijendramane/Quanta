@@ -1,5 +1,22 @@
 [
   {
+    "id": "v0-2-tested",
+    "date": "2026-12-22",
+    "tag": "Quality",
+    "title": "More accurate search, smaller downloads, faster builds",
+    "summary": "A full round of testing with large and messy data. Rebuild your search in Studio to get the smaller files; existing ones keep working.",
+    "items": [
+      "Search compares every record up to about 20,000, so the best match is never missed",
+      "Downloads are about four times smaller, and 10,000 rows build in seconds instead of over a minute",
+      "The search box says when nothing matches instead of showing unrelated results",
+      "The search box corrects spelling with the words in your own data",
+      "The search box works in React 19 apps",
+      "Prices use the currency you choose, instead of always showing dollars",
+      "Studio reads CSV files saved by older Excel versions, keeps leading zeros in codes, and explains what to do with .xlsx files",
+      "The JavaScript package is now called quanta-search and installs straight from this website"
+    ]
+  },
+  {
     "id": "v0-2-no-server",
     "date": "2026-12-20",
     "tag": "Product",
@@ -9,7 +26,7 @@
       "Quanta Studio: CSV or JSON to search in a minute, entirely in your browser",
       "<quanta-search> web component: a complete, offline search box in one tag",
       "SDK: Quanta.static(url) syncs collections from static files, with version checks and integrity hashes",
-      "npx quanta-build: build bundles from the command line or a GitHub Action",
+      "quanta-build: build bundles from the command line or a GitHub Action",
       "New docs: no-server quickstart, search widget, static bundles"
     ]
   },

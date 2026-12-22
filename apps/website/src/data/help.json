@@ -42,7 +42,7 @@
       "cat": "basics",
       "home": true,
       "q": "What is Quanta, in one sentence?",
-      "a": "Quanta puts smart search inside your app: your products, articles or documents are copied to each user's device and searched by meaning in milliseconds, even with no internet.",
+      "a": "Quanta puts smart search inside your app: your products, articles or documents are copied to each user's device and searched there in milliseconds, even with no internet.",
       "tags": "what is overview explain simple"
     },
     {
@@ -69,7 +69,7 @@
     {
       "cat": "basics",
       "q": "What does “AI search” mean here?",
-      "a": "Quanta turns text into vectors, lists of numbers that capture meaning. A search for “boots for wet hikes” finds “waterproof hiking boots” even though the words differ. That's the same technique modern AI assistants use to find relevant information.",
+      "a": "Quanta turns text into vectors, lists of numbers, and finds the closest ones: the technique AI assistants use to look things up. The built-in model, which Studio and the widget use, compares words, word forms and spelling: “boots for wet hikes” finds “hiking boots”, and small typos usually still find it, but it doesn't know synonyms (“sofa” won't find “couch”). On Quanta Cloud you can connect a semantic model that does.",
       "tags": "ai vector embedding meaning semantic"
     },
     {
@@ -87,7 +87,7 @@
     {
       "cat": "start",
       "q": "How do I update my search after publishing?",
-      "a": "Open the project again from Your projects in Studio, change the data, rebuild and upload the new files over the old ones. Visitors' devices notice the new version on their next visit and download it once. You can also rebuild automatically with npx quanta-build in a GitHub Action.",
+      "a": "Open the project again from Your projects in Studio, change the data, rebuild and upload the new files over the old ones. Visitors' devices notice the new version on their next visit and download it once. You can also rebuild automatically with the command-line builder in a GitHub Action.",
       "tags": "update change edit republish new data refresh version"
     },
     {
@@ -137,7 +137,7 @@
     {
       "cat": "apps",
       "q": "How big is the download for my users?",
-      "a": "It depends on your data. Product quantization compresses vectors 8 to 32 times, so a catalogue of tens of thousands of items is typically a few megabytes. After the first sync, only changes are downloaded.",
+      "a": "Without a server: about 0.7 MB for 1,000 products and 7 MB for 10,000, more with long texts, and again only when you publish a new version. With Quanta Cloud the first download is larger, about 2.5 KB per record, and after that only changes are downloaded.",
       "tags": "size megabytes download storage"
     },
     {

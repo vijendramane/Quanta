@@ -551,6 +551,31 @@ async fn text_search_filters_and_key_permissions() {
         .collect();
     assert_eq!(ids, vec!["p1".to_string()]);
 
+    // Exhaustive by default at this size; the index stays available on request.
+    let mut answers = Vec::new();
+    for extra in [
+        json!({}),
+        json!({"exact": true}),
+        json!({"exact": false}),
+        json!({"ef": 50}),
+    ] {
+        let mut body = json!({"text": "shoes for running", "k": 3});
+        body.as_object_mut()
+            .unwrap()
+            .extend(extra.as_object().unwrap().clone());
+        let r = s
+            .api(
+                &public,
+                Method::POST,
+                "/v1/collections/products/search",
+                Some(body),
+            )
+            .await;
+        assert_eq!(r.status, StatusCode::OK, "{}", r.json());
+        answers.push(r.json()["results"][0]["id"].clone());
+    }
+    assert!(answers.iter().all(|a| *a == answers[0]), "{answers:?}");
+
     // Bad filter / bad k / both text and vector.
     let r = s
         .api(

@@ -17,7 +17,7 @@ There are two ways to deliver that index, and your app's code is the same for bo
 - **Fast.** A search takes a few milliseconds because nothing travels over the network.
 - **Offline.** Search keeps working without a connection.
 - **Private.** What users type never leaves their device.
-- **Smart.** Results match meaning, not only exact words, and you can filter on price, stock, category and more.
+- **Forgiving.** Word order and word endings don't matter, small typos usually still match, and Quanta Cloud can use a [semantic model](embeddings.html) to match synonyms too. You can filter on price, stock, category and more.
 
 ## The pieces
 
@@ -27,7 +27,7 @@ There are two ways to deliver that index, and your app's code is the same for bo
 | **Search widget** | `<quanta-search>`: a complete search box in one tag | Any website |
 | **Console** | Web dashboard: projects, collections, CSV import, API keys, usage | You (team accounts are on the roadmap) |
 | **Quanta Cloud API** | Stores collections, turns text into vectors, serves sync to devices | Your backend |
-| **SDK** (`quanta-sdk`) | Syncs collections to the device and searches them locally | Your web and mobile apps |
+| **SDK** (`quanta-search`) | Syncs collections to the device and searches them locally | Your web and mobile apps |
 | **Quanta engine** | The open-source vector index (HNSW + product quantization) underneath | Runs in the cloud and on every device |
 
 ## Where to start

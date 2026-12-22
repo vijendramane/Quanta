@@ -9,7 +9,8 @@
  * Attributes: `src` (bundle folder or quanta.json URL), `collection` (default: the
  * bundle's first), `placeholder`, `k` (results, default 8), `filter` (JSON),
  * `theme` (`light` | `dark` | `auto`, default auto), `facets` (`off` hides the
- * category chips), `autofocus`. Style with CSS variables such as `--qs-accent`,
+ * category chips), `currency` (ISO code for prices, default from the bundle), `min-score`
+ * (0 to 1: hide weaker matches; `0` shows everything), `autofocus`. Style with CSS variables such as `--qs-accent`,
  * `--qs-radius`, `--qs-font`, `--qs-bg`, `--qs-ink`.
  *
  * Events: `quanta-ready` (`{ size, version }`), `quanta-results` (`{ query, results, tookMs }`),
@@ -18,6 +19,7 @@
  */
 import { Quanta } from "./client.js";
 import { QuantaError } from "./errors.js";
+import { Speller, plain, related } from "./spell.js";
 import type { StaticDisplay, StaticManifest } from "./static.js";
 import type { SyncStorage } from "./storage.js";
 import type { SyncedCollection } from "./synced.js";
@@ -73,8 +75,11 @@ const STOP = new Set("the and for with you your are was what how can from that t
 const ICON =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
 
-export class QuantaSearchElement extends HTMLElement {
-  static observedAttributes = ["src", "collection", "placeholder", "k", "filter"];
+// Server-side rendering (Next.js, Nuxt…) imports this module where there is no DOM.
+const Base = (typeof HTMLElement === "undefined" ? class {} : HTMLElement) as typeof HTMLElement;
+
+export class QuantaSearchElement extends Base {
+  static observedAttributes = ["src", "collection", "placeholder", "k", "filter", "facets", "currency", "min-score"];
 
   /** Override `fetch` (tests, previews of unpublished bundles). Set before `src`. */
   fetchImpl?: typeof fetch;
@@ -89,6 +94,8 @@ export class QuantaSearchElement extends HTMLElement {
   private col?: SyncedCollection;
   private display: StaticDisplay = {};
   private facet: { field: string; value: string | null } | null = null;
+  private speller = new Speller();
+  private categories = new Map<string, number>();
   private results: Hit[] = [];
   private active = -1;
   private timer?: ReturnType<typeof setTimeout>;
@@ -134,6 +141,8 @@ export class QuantaSearchElement extends HTMLElement {
   }
 
   disconnectedCallback(): void {
+    this.loadId++; // drop a load still in flight, or it would keep syncing in the background
+    clearTimeout(this.timer);
     this.col?.close();
     this.col = undefined;
   }
@@ -142,12 +151,36 @@ export class QuantaSearchElement extends HTMLElement {
     if (old === value || !this.isConnected) return;
     if (name === "placeholder") this.input.placeholder = value ?? "Search…";
     else if (name === "src" || name === "collection") void this.load();
-    else void this.search();
+    else {
+      if (name === "facets") this.buildFacets();
+      void this.search();
+    }
   }
 
   /** The synced collection, once loaded. */
   get collection(): SyncedCollection | undefined {
     return this.col;
+  }
+  /** Same as the `collection` attribute. React and Vue set properties when an element has them. */
+  set collection(name: string | null | undefined) {
+    this.reflect("collection", name);
+  }
+
+  /** Always-on filter: an object, or its JSON as in the `filter` attribute. */
+  get filter(): Record<string, unknown> | undefined {
+    try {
+      return (JSON.parse(this.getAttribute("filter") || "null") as Record<string, unknown> | null) ?? undefined;
+    } catch {
+      return undefined;
+    }
+  }
+  set filter(f: Record<string, unknown> | string | null | undefined) {
+    this.reflect("filter", f && typeof f === "object" ? JSON.stringify(f) : f);
+  }
+
+  private reflect(name: string, value: string | null | undefined): void {
+    if (value === null || value === undefined) this.removeAttribute(name);
+    else this.setAttribute(name, value);
   }
 
   /** Current query text. Setting it runs a search. */
@@ -187,11 +220,13 @@ export class QuantaSearchElement extends HTMLElement {
       try {
         manifest = await quanta.manifest();
       } catch (e) {
-        // Offline with a saved copy still works when the collection is named.
+        // Offline: open the saved copy, under the name used last time if none is given.
+        name ||= recall(src);
         if (!name) throw e;
       }
       if (!name) name = Object.keys(manifest!.collections)[0] ?? "";
       if (!name) throw new QuantaError("not_found", "this bundle has no collections");
+      if (manifest && !this.getAttribute("collection")) remember(src, name);
       const opts: Parameters<typeof quanta.sync>[1] = {};
       if (this.storage) opts.storage = this.storage;
       const col = await quanta.sync(name, opts);
@@ -203,11 +238,14 @@ export class QuantaSearchElement extends HTMLElement {
       // From the fresh manifest, else as saved with the offline copy.
       this.display = manifest?.collections[name]?.display ?? col.display ?? {};
       col.on("change", () => {
+        // A new version can bring other fields, words and categories.
+        this.display = col.display ?? this.display;
+        void this.learn();
         this.ready();
         void this.search();
       });
       col.on("error", () => this.ready());
-      this.buildFacets();
+      void this.learn();
       this.ready();
       this.emit("quanta-ready", { size: col.size, version: col.version });
       if (this.input.value) void this.search();
@@ -227,20 +265,40 @@ export class QuantaSearchElement extends HTMLElement {
     this.status(this.readyText, "ok");
   }
 
+  /** Read the records once, for the category chips and spelling. In slices, so a big collection never blocks the page. */
+  private async learn(): Promise<void> {
+    const speller = (this.speller = new Speller());
+    const counts = (this.categories = new Map<string, number>());
+    const c = this.col;
+    const field = this.display.subtitle;
+    if (c && c.size <= 20000) {
+      let breath = performance.now();
+      for (const id of c.ids()) {
+        const m = c.get(id)?.metadata ?? {};
+        for (const [k, v] of Object.entries(m)) {
+          if (typeof v !== "string" || !v) continue;
+          if (k === field) counts.set(v, (counts.get(v) ?? 0) + 1);
+          if (!/^(https?:|\/)/.test(v)) speller.add(v);
+        }
+        if (performance.now() - breath > 12) {
+          await new Promise((r) => setTimeout(r, 0));
+          if (this.speller !== speller || c !== this.col) return; // replaced meanwhile
+          breath = performance.now();
+        }
+      }
+    }
+    this.buildFacets();
+  }
+
   private buildFacets(): void {
+    const before = this.facet?.value ?? null;
     this.facet = null;
     this.chipsEl.hidden = true;
     const field = this.display.subtitle;
-    const c = this.col;
-    if (!field || !c || this.getAttribute("facets") === "off" || c.size > 20000) return;
-    const counts = new Map<string, number>();
-    for (const id of c.ids()) {
-      const v = c.get(id)?.metadata?.[field];
-      if (typeof v === "string" && v) counts.set(v, (counts.get(v) ?? 0) + 1);
-      if (counts.size > 12) return;
-    }
-    if (counts.size < 2) return;
-    this.facet = { field, value: null };
+    const counts = this.categories;
+    if (!field || this.getAttribute("facets") === "off" || counts.size < 2 || counts.size > 12) return;
+    const chosen = before !== null && counts.has(before) ? before : null;
+    this.facet = { field, value: chosen };
     const values = [...counts.keys()].sort((a, b) => counts.get(b)! - counts.get(a)! || a.localeCompare(b));
     this.chipsEl.innerHTML = "";
     for (const v of [null, ...values]) {
@@ -248,7 +306,7 @@ export class QuantaSearchElement extends HTMLElement {
       b.type = "button";
       b.className = "chip";
       b.textContent = v ?? "All";
-      b.setAttribute("aria-pressed", String(v === null));
+      b.setAttribute("aria-pressed", String(v === chosen));
       b.addEventListener("click", () => {
         this.facet!.value = v;
         for (const x of Array.from(this.chipsEl.children)) x.setAttribute("aria-pressed", String(x === b));
@@ -259,18 +317,9 @@ export class QuantaSearchElement extends HTMLElement {
     this.chipsEl.hidden = false;
   }
 
-  private filter(): Record<string, unknown> | undefined {
-    let f: Record<string, unknown> | undefined;
-    const raw = this.getAttribute("filter");
-    if (raw) {
-      try {
-        f = JSON.parse(raw) as Record<string, unknown>;
-      } catch {
-        f = undefined;
-      }
-    }
-    if (this.facet?.value != null) f = { ...f, [this.facet.field]: this.facet.value };
-    return f;
+  private activeFilter(): Record<string, unknown> | undefined {
+    const f = this.filter;
+    return this.facet?.value != null ? { ...f, [this.facet.field]: this.facet.value } : f;
   }
 
   private async search(): Promise<void> {
@@ -286,17 +335,44 @@ export class QuantaSearchElement extends HTMLElement {
     }
     const k = Math.min(50, Math.max(1, Number(this.getAttribute("k")) || 8));
     try {
-      const filter = this.filter();
-      const r = await c.search(filter ? { text: q, k, filter } : { text: q, k });
-      if (id !== this.searchId) return;
-      this.results = r.results;
-      this.render(q);
-      this.status(`${r.results.length ? r.results.length : "No"} result${r.results.length === 1 ? "" : "s"} · ${r.tookMs < 1 ? "<1" : r.tookMs.toFixed(1)} ms on this device`, "ok");
-      this.emit("quanta-results", { query: q, results: r.results, tookMs: r.tookMs });
+      const filter = this.activeFilter();
+      // With spelling fixed from the data's own words (built-in embedder: it compares words).
+      const asked = c.embedding?.kind === "hash" ? this.speller.correct(q, STOP) : q;
+      // Nearest-neighbour search always returns something, so look a little further
+      // and keep what is really about the query.
+      const wide = Math.min(150, k * 3);
+      const r = await c.search(filter ? { text: asked, k: wide, filter } : { text: asked, k: wide });
+      if (id !== this.searchId || c !== this.col) return;
+      const shown = this.relevant(asked, r.results).slice(0, k);
+      this.results = shown;
+      this.render(asked);
+      const fixed = asked !== q && shown.length ? ` for “${asked}”` : "";
+      this.status(`${shown.length ? shown.length : "No"} result${shown.length === 1 ? "" : "s"}${fixed} · ${r.tookMs < 1 ? "<1" : r.tookMs.toFixed(1)} ms on this device`, "ok");
+      this.emit("quanta-results", { query: q, results: shown, tookMs: r.tookMs });
     } catch (e) {
+      if (id !== this.searchId) return;
       this.status(`Search failed: ${e instanceof Error ? e.message : String(e)}`, "bad");
       this.emit("quanta-error", { error: e });
     }
+  }
+
+  /**
+   * Drop hits that only look close by chance. The built-in embedder compares words, so a weak
+   * hit must share a word (or its beginning) with the query; strong hits always stay.
+   */
+  private relevant(q: string, hits: Hit[]): Hit[] {
+    const min = this.getAttribute("min-score");
+    if (min !== null && min.trim() !== "" && Number.isFinite(Number(min))) {
+      return hits.filter((h) => (h.score ?? 1) >= Number(min));
+    }
+    if (this.col?.embedding?.kind !== "hash") return hits;
+    if (this.display.text_hidden) return hits.filter((h) => (h.score ?? 1) >= 0.12);
+    const words = plain(q).filter((w) => !STOP.has(w));
+    return hits.filter((h) => {
+      if ((h.score ?? 1) >= 0.25) return true;
+      const text = plain(Object.values(h.metadata ?? {}).map(str).join(" "));
+      return words.some((w) => text.some((t) => related(w, t)));
+    });
   }
 
   private render(q: string): void {
@@ -330,7 +406,7 @@ export class QuantaSearchElement extends HTMLElement {
       let html = "";
       if (img && /^(https?:|\/|\.)/.test(img)) html += `<img alt="" loading="lazy" src="${attr(img)}">`;
       html += `<div class="main"><div class="t"><span>${hl(title, words)}</span>${
-        badge !== undefined && badge !== "" ? `<b class="badge">${esc(fmtBadge(d.badge!, badge))}</b>` : ""
+        badge !== undefined && badge !== "" ? `<b class="badge">${esc(fmtBadge(badge, this.getAttribute("currency") ?? d.currency))}</b>` : ""
       }</div>`;
       if (sub) html += `<div class="sub">${esc(sub)}</div>`;
       if (body) html += `<div class="body">${hl(body, words)}</div>`;
@@ -382,11 +458,32 @@ function firstText(m: Record<string, unknown>): string | undefined {
   for (const v of Object.values(m)) if (typeof v === "string" && v.trim() && v.length < 140) return v;
   return undefined;
 }
-function fmtBadge(field: string, v: unknown): string {
-  if (typeof v === "number" && /price|cost|amount/i.test(field)) {
-    return v.toLocaleString(undefined, { style: "currency", currency: "USD", maximumFractionDigits: v % 1 ? 2 : 0 });
+function fmtBadge(v: unknown, currency?: string): string {
+  if (typeof v !== "number") return String(v);
+  if (currency) {
+    try {
+      return v.toLocaleString(undefined, { style: "currency", currency: currency.trim(), minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: v % 1 ? 2 : 0 });
+    } catch {
+      // not a currency code: show the plain number
+    }
   }
-  return String(v);
+  return v.toLocaleString();
+}
+/** The collection a bundle opened with, for offline starts of boxes with no `collection`. */
+const NAME_KEY = "quanta-search:first:";
+function remember(src: string, name: string): void {
+  try {
+    localStorage.setItem(NAME_KEY + new URL(src, location.href), name);
+  } catch {
+    // storage blocked: only an offline start without `collection` is affected
+  }
+}
+function recall(src: string): string | null {
+  try {
+    return localStorage.getItem(NAME_KEY + new URL(src, location.href));
+  } catch {
+    return null;
+  }
 }
 function esc(s: string): string {
   return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);

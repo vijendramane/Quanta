@@ -23,7 +23,7 @@ let dir;
 
 before(async () => {
   s = await startServer();
-  dir = await mkdtemp(join(tmpdir(), "quanta-sdk-device-"));
+  dir = await mkdtemp(join(tmpdir(), "quanta-search-device-"));
   admin = new Quanta({ apiKey: s.secret, baseUrl: s.baseUrl });
   app = new Quanta({ apiKey: s.publishable, baseUrl: s.baseUrl });
   await admin.createCollection({ name: "products", description: "Shop catalogue" });

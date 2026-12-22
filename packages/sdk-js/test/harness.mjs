@@ -54,7 +54,7 @@ async function startMockEmbeddings() {
 
 export async function startServer() {
   if (!existsSync(BIN)) throw new Error(`${BIN} not found: run cargo build -p quanta-server`);
-  const dir = await mkdtemp(join(tmpdir(), "quanta-sdk-test-"));
+  const dir = await mkdtemp(join(tmpdir(), "quanta-search-test-"));
   const port = await freePort();
   const mock = await startMockEmbeddings();
   const config = `

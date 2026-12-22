@@ -1,14 +1,14 @@
 // Quanta Studio: spreadsheet -> offline AI search, entirely in the browser.
 // Data never leaves the device: parsing, embedding and indexing run here (WebAssembly),
 // projects are kept in IndexedDB, and the result is downloaded as a static bundle.
-import { buildCollection, createManifest, guessDisplay, parseCsv, parseJsonRows, MemoryStorage } from "../sdk/dist/index.js";
+import { buildCollection, createManifest, decodeText, guessDisplay, parseCsv, parseJsonRows, MemoryStorage } from "../sdk/dist/index.js";
 import "../sdk/dist/element.js";
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const root = $("#studio");
 const SITE = root.dataset.site.replace(/\/+$/, "");
-const BASE = root.dataset.base;
+const SDK = root.dataset.sdk; // installable package, hosted with this site
 const ROLES = ["title", "body", "subtitle", "badge", "url"];
 const MAX_FILE = 80 * 1024 * 1024;
 
@@ -37,6 +37,13 @@ function go(step) {
   root.dataset.step = String(step);
   const top = root.getBoundingClientRect().top + scrollY - 90;
   if (scrollY > top) scrollTo({ top, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+}
+/** The fields changed after a build: the old result must not be tried or published any more. */
+function invalidate() {
+  if (!state.built) return;
+  state.built = null;
+  maxStep = 2;
+  go(2);
 }
 function unlock(step) {
   maxStep = Math.max(maxStep, step);
@@ -80,9 +87,9 @@ fileInput.addEventListener("change", () => {
 
 async function openFile(file) {
   showError("");
-  if (file.size > MAX_FILE) return showError(`That file is ${(file.size / 1048576).toFixed(0)} MB. Studio handles up to 80 MB; for bigger data use npx quanta-build.`);
+  if (file.size > MAX_FILE) return showError(`That file is ${(file.size / 1048576).toFixed(0)} MB. Studio handles up to 80 MB; for bigger data use the command-line builder (see the docs on static bundles).`);
   try {
-    const text = await file.text();
+    const text = decodeText(await file.arrayBuffer());
     const rows = parseText(text, file.name);
     useRows(rows, file.name.replace(/\.[^.]+$/, ""));
   } catch (e) {
@@ -126,6 +133,7 @@ for (const b of $$("[data-sample]")) {
       const url = kind === "products" ? "../demo-products.json" : "../samples/faq.json";
       const rows = await (await fetch(new URL(url, import.meta.url))).json();
       useRows(rows, kind === "products" ? "products" : "help");
+      if (kind === "products") $("#currency").value = "USD";
     } catch (e) {
       showError(`Couldn't load the sample: ${e.message}`);
     } finally {
@@ -150,7 +158,7 @@ function useRows(rows, name, saved) {
   state.projectId = saved?.id ?? null;
   state.built = null;
   $("#col-name").value = saved?.name ?? slug(name);
-  $("#compression").checked = saved?.compression ?? true;
+  $("#currency").value = saved?.currency ?? "";
   state.map = saved?.map ? { ...saved.map, text: new Set(saved.map.text) } : defaultMap(state.columns);
   renderFields();
   maxStep = 2;
@@ -217,6 +225,7 @@ function renderFields() {
     check.checked = state.map.text.has(c.name);
     check.addEventListener("change", () => {
       check.checked ? state.map.text.add(c.name) : state.map.text.delete(c.name);
+      invalidate();
       validate();
     });
     for (const role of ROLES) {
@@ -226,6 +235,7 @@ function renderFields() {
       r.addEventListener("change", () => {
         state.map[role] = r.checked ? c.name : "";
         for (const o of $$(`input[data-role="${role}"]`, tbody)) if (o !== r) o.checked = false;
+        invalidate();
       });
     }
     tbody.append(tr);
@@ -235,7 +245,12 @@ function renderFields() {
   idSel.value = state.map.id;
   validate();
 }
-$("#id-field").addEventListener("change", (e) => (state.map.id = e.target.value));
+$("#id-field").addEventListener("change", (e) => {
+  state.map.id = e.target.value;
+  invalidate();
+});
+$("#currency").addEventListener("change", invalidate);
+$("#col-name").addEventListener("input", invalidate);
 
 function validate() {
   const ok = state.map.text.size > 0;
@@ -261,11 +276,11 @@ async function build() {
     const text = [...state.map.text];
     const display = {};
     for (const role of ROLES) if (state.map[role]) display[role] = state.map[role];
+    if (display.badge && $("#currency").value) display.currency = $("#currency").value;
     const built = await buildCollection(name, state.rows, {
       text,
       id: state.map.id || undefined,
       display,
-      compression: $("#compression").checked,
       onProgress: (done, total) => {
         bar.style.width = `${Math.round((done / total) * 100)}%`;
         detail.textContent = `Understanding ${done.toLocaleString()} of ${total.toLocaleString()}`;
@@ -342,7 +357,7 @@ function renderTry() {
 function placeholderFor(b) {
   const t = state.map.title.toLowerCase();
   if (/question|faq/.test(t) || /help|faq/.test(b.name)) return "Ask a question…";
-  if (/price/.test(state.map.badge)) return "Search products in your own words…";
+  if (/price/.test(state.map.badge)) return "Search products…";
   return `Search ${b.name.replace(/[-_]/g, " ")}…`;
 }
 
@@ -371,8 +386,8 @@ function snippet(kind) {
   placeholder="${ph}"></quanta-search>`;
   }
   if (kind === "js") {
-    return `// npm install quanta-sdk
-import { Quanta } from "quanta-sdk";
+    return `// npm install ${SDK}
+import { Quanta } from "quanta-search";
 
 const quanta = Quanta.static("/search/");        // the folder you uploaded
 const ${camel(b.name)} = await quanta.sync("${b.name}"); // downloads once, then offline
@@ -380,8 +395,8 @@ const ${camel(b.name)} = await quanta.sync("${b.name}"); // downloads once, then
 const { results } = await ${camel(b.name)}.search({ text: "what the user typed", k: 5 });
 console.log(results); // [{ id, score, metadata: { ... } }]`;
   }
-  return `// npm install quanta-sdk
-import "quanta-sdk/element"; // registers <quanta-search>
+  return `// npm install ${SDK}
+import "quanta-search/element"; // registers <quanta-search>
 
 export function Search() {
   return (
@@ -507,7 +522,7 @@ async function saveProject(name) {
         source: state.source,
         rows: state.rows,
         map: { ...state.map, text: [...state.map.text] },
-        compression: $("#compression").checked,
+        currency: $("#currency").value,
         records: state.built.entry.records,
         bytes: state.built.bytes.length,
         updated: Date.now(),
@@ -560,7 +575,7 @@ function countUp(el, to, fmt, ms = 900) {
   requestAnimationFrame(tick);
 }
 function slug(s) {
-  return String(s).toLowerCase().replace(/[^a-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 64);
+  return String(s).toLowerCase().replace(/[^a-z0-9_-]+/g, "-").replace(/^[-_]+|-+$/g, "").slice(0, 64);
 }
 function camel(s) {
   const c = s.replace(/[-_]+(\w)/g, (_, x) => x.toUpperCase()).replace(/^\d/, "_$&");

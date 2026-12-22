@@ -15,7 +15,7 @@ Open **[Quanta Studio]({{base}}studio.html)**. It runs entirely in your browser:
 
 1. **Add data.** Drop in a CSV or JSON file, paste it, or start from a sample. The first row of a CSV holds the column names.
 2. **Choose fields.** Tick the columns people search in (for example *name* and *description*). Then pick which column is the **title**, the **description**, the **chips** (a category), the **badge** (such as a price) and the **link**. Studio suggests all of these for you.
-3. **Try it.** You get the exact search box your visitors will see. Type questions in your own words.
+3. **Try it.** You get the exact search box your visitors will see. Type what your visitors would type. Word order, endings and small typos are forgiven; synonyms are not (“sofa” won't find “couch”), so add a column with alternative words if your visitors use them.
 4. **Publish.** Click **Download search (.zip)**.
 
 The zip holds:
@@ -52,10 +52,10 @@ Add two lines where you want the search box to appear:
 
 `src` is the folder that holds `quanta.json`, relative to the page or as a full URL. The box styles itself, follows light and dark mode, shows category chips, and works offline after the first visit. To change its look or react when someone picks a result, see [the search widget](embed.html).
 
-Prefer your own UI? Use the SDK:
+Prefer your own UI? Use the SDK (`npm install {{sdkUrl}}`):
 
 ```js
-import { Quanta } from "quanta-sdk";
+import { Quanta } from "quanta-search";
 
 const products = await Quanta.static("/search/").sync("products");
 const { results } = await products.search({ text: "boots for wet weather", k: 5 });
@@ -69,11 +69,11 @@ To rebuild automatically whenever a CSV in your repository changes, use the [com
 
 ## When to use Quanta Cloud instead
 
-The no-server setup fits catalogues, help centers, docs, menus, directories and other content that changes up to a few times a day, up to roughly 100,000 items. Choose [Quanta Cloud](quickstart.html) when you need:
+The no-server setup fits catalogues, help centers, docs, menus, directories and other content that changes up to a few times a day, up to roughly 20,000 items ([sizes](static-bundles.html#hosting-notes)). Choose [Quanta Cloud](quickstart.html) when you need:
 
 - **Changes in seconds** pushed to every device, from your backend or an admin.
 - **Downloads of only what changed** for very large or fast-changing collections.
 - **Private collections** that only signed-in users or specific apps can read.
-- **Server-side models** such as OpenAI embeddings.
+- **Semantic models** that understand synonyms, such as OpenAI embeddings.
 
 Both use the same engine and SDK, so you can start without a server and move later without changing your app's search code.

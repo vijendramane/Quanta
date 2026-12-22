@@ -11,6 +11,7 @@ Every collection has an **embedding** setting, chosen when it's created. It can'
 - Feature hashing of words and word pairs into 512 dimensions.
 - **Runs on the device**, so text search works completely offline.
 - Matches shared words and phrases ("waterproof boots" finds "Waterproof leather hiking boots"). It doesn't know synonyms ("sneakers" won't find "trainers").
+- Works best in languages that put spaces between words. Accents count (“ete” won't find “été”; the search widget corrects this), and Chinese, Japanese and Thai match poorly: use a semantic model for those.
 - Common stop words ("the", "and", "for") are ignored. A query with only stop words returns no results.
 
 A good default for catalogues and help centers where users type words that appear in the data.

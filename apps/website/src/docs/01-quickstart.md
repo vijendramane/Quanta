@@ -50,11 +50,11 @@ Open the **Search playground** tab, type a query, and optionally add a filter su
 Create a **publishable key**. It's read-only, so it's safe to ship inside apps. Then install the SDK:
 
 ```bash
-npm install quanta-sdk
+npm install {{sdkUrl}}
 ```
 
 ```ts
-import { Quanta } from "quanta-sdk";
+import { Quanta } from "quanta-search";
 
 const quanta = new Quanta({ apiKey: "qk_public_…", baseUrl: "{{apiUrl}}" });
 

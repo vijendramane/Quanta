@@ -7,8 +7,9 @@
 
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
+import { execFileSync, spawn } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join, dirname, relative } from "node:path";
 import { createServer } from "node:net";
 import { createRequire } from "node:module";
@@ -575,6 +576,168 @@ test("home: the real widget searches the static sample bundle", async () => {
   assert.match(await page.locator("#home-search").evaluate((el) => el.shadowRoot.querySelector(".status").textContent), /ms on this device/);
   assert.deepEqual(errors, []);
   await context.close();
+});
+
+/** Run a query in the page's widget and return what it shows. */
+const ask = (page, sel, q) =>
+  page.evaluate(
+    ([sel, q]) =>
+      new Promise((resolve) => {
+        const el = document.querySelector(sel);
+        el.addEventListener(
+          "quanta-results",
+          () => resolve({ titles: [...el.shadowRoot.querySelectorAll("li .t span")].map((x) => x.textContent), status: el.shadowRoot.querySelector(".st").textContent, badge: el.shadowRoot.querySelector(".badge")?.textContent, empty: el.shadowRoot.querySelector(".empty")?.textContent }),
+          { once: true },
+        );
+        el.value = q;
+      }),
+    [sel, q],
+  );
+
+test("search widget: advertised examples are true, nonsense finds nothing, lifecycle is clean", async () => {
+  const { page, context, errors } = await open("docs/embed.html");
+  const S = "quanta-search";
+  await page.waitForFunction((s) => document.querySelector(s)?.collection, S);
+  for (const [q, first] of [
+    ["boots for wet hikes", "Trailblazer Hiking Boots"],
+    ["waterproof jacket for rain", "Packable Rain Jacket"],
+    ["shoes for rain", "Rain Boots"],
+  ]) {
+    assert.equal((await ask(page, S, q)).titles[0], first, q);
+  }
+  for (const [typo, first, word] of [["jackt", /Jacket/, "jacket"], ["waterprof boots", /Boots/, "waterproof boots"], ["sleping bag", /Sleeping Bag/, "sleeping bag"], ["helmett", /Helmet/, "helmet"]]) {
+    const r = await ask(page, S, typo);
+    assert.match(r.titles[0], first, typo);
+    assert.match(r.status, new RegExp(`for “${word}”`));
+  }
+  assert.match((await ask(page, S, "waterproof jacket for rain")).badge, /^\$\d/);
+  for (const q of ["asdkjh qwe", "tax return", "mortgage broker", "quantum physics", "!!!", "🙂"]) {
+    const r = await ask(page, S, q);
+    assert.deepEqual(r.titles, [], `${q}: ${r.titles}`);
+    assert.match(r.empty, /Nothing matches/);
+    assert.match(r.status, /^No results/);
+  }
+  // Attributes react; a wrong currency code falls back to the plain number.
+  await page.evaluate((s) => document.querySelector(s).setAttribute("currency", "EUR"), S);
+  assert.match((await ask(page, S, "tent")).badge, /€/);
+  await page.evaluate((s) => document.querySelector(s).setAttribute("currency", "nonsense"), S);
+  assert.match((await ask(page, S, "tent")).badge, /^[\d.,]+$/);
+  await page.evaluate((s) => document.querySelector(s).setAttribute("min-score", "0"), S);
+  assert.equal((await ask(page, S, "tax return")).titles.length, 8, "min-score=0 shows the nearest records");
+  // Moving the element (as frameworks and drag and drop do) keeps the query and reloads once.
+  const moved = await page.evaluate(async (s) => {
+    const el = document.querySelector(s);
+    el.removeAttribute("min-score");
+    const old = el.collection;
+    el.value = "tent";
+    const ready = new Promise((r) => el.addEventListener("quanta-ready", r, { once: true }));
+    const home = el.parentElement;
+    el.remove();
+    home.append(el);
+    await ready;
+    await new Promise((r) => el.addEventListener("quanta-results", r, { once: true }));
+    // Removed while still loading: nothing is left syncing in the background.
+    const other = document.createElement("quanta-search");
+    other.setAttribute("src", el.getAttribute("src"));
+    let late = false;
+    other.addEventListener("quanta-ready", () => (late = true));
+    home.append(other);
+    other.remove();
+    await new Promise((r) => setTimeout(r, 600));
+    return { fresh: el.collection !== old, first: el.shadowRoot.querySelector("li .t span").textContent, late, leaked: !!other.collection };
+  }, S);
+  assert.deepEqual(moved, { fresh: true, first: "Two Person Tent", late: false, leaked: false });
+
+  // Offline with a saved copy, also when the tag does not name the collection.
+  const offline = await page.evaluate(async (s) => {
+    const make = async (down) => {
+      const el = document.createElement("quanta-search");
+      el.fetchImpl = down ? async () => Promise.reject(new TypeError("Failed to fetch")) : fetch.bind(window);
+      el.setAttribute("src", document.querySelector(s).getAttribute("src"));
+      const done = new Promise((r) => ["quanta-ready", "quanta-error"].forEach((e) => el.addEventListener(e, () => r(e))));
+      document.body.append(el);
+      const out = await done;
+      el.remove();
+      return out;
+    };
+    return [await make(false), await make(true)];
+  }, S);
+  assert.deepEqual(offline, ["quanta-ready", "quanta-ready"]);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("Studio: spreadsheets, old encodings, hostile text, edits after a build, big files", async () => {
+  const { page, context, errors } = await open("studio.html");
+  const dialogs = [];
+  page.on("dialog", (d) => (dialogs.push(d.message()), d.dismiss()));
+  const drop = (name, data) => page.locator("#file").setInputFiles({ name, mimeType: "application/octet-stream", buffer: Buffer.from(data) });
+  const build = async (timeout = 20000) => {
+    await page.locator("#build").click();
+    await page.locator('[data-panel="3"]').waitFor({ state: "visible", timeout });
+    await page.waitForFunction(() => document.querySelector("#preview quanta-search")?.collection);
+  };
+  await drop("book.xlsx", "PK\x03\x04 binary");
+  await page.locator("#data-error", { hasText: "save it as CSV" }).waitFor();
+  await drop("menu.csv", Buffer.from("name;info\nCaf\xe9 cr\xe8me;hot drink\nTh\xe9;hot leaves\n", "latin1"));
+  await page.locator(".example", { hasText: "Café crème" }).waitFor();
+
+  // Text from the file is only ever shown as text; script links are not followed.
+  const x = '"><img src=x onerror=alert(1)>';
+  await drop("x.json", JSON.stringify([1, 2, 3].map((i) => ({ ["na" + x]: `hello ${i} ${x}`, url: "javascript:alert(2)", category: i % 2 ? x : "b" }))));
+  await page.locator(".col-name", { hasText: "onerror" }).waitFor();
+  await page.locator('[data-role="url"][aria-label="url url"]').evaluate((e) => !e.checked && e.click());
+  await build();
+  assert.equal((await ask(page, "#preview quanta-search", "hello")).titles.length, 3);
+  await page.locator("#preview quanta-search").evaluate((e) => e.shadowRoot.querySelector("li").click());
+  assert.equal(await page.evaluate(() => document.querySelectorAll("#studio img").length + document.querySelector("#preview quanta-search").shadowRoot.querySelectorAll("img").length), 0);
+  assert.deepEqual(dialogs, []);
+
+  // Changing the fields after a build retires the old result until it is rebuilt.
+  await page.locator('.steps [data-step="2"]').click();
+  assert.equal(await page.locator('.steps [data-step="4"]').isEnabled(), true);
+  await page.locator("#col-name").fill("renamed");
+  assert.equal(await page.locator('.steps [data-step="4"]').isDisabled(), true);
+  await build();
+  await page.getByRole("button", { name: "Publish it free →" }).click();
+  assert.match(await page.locator("#snippet").innerText(), /collection="renamed"/);
+  await page.getByRole("tab", { name: "JavaScript" }).click();
+  const url = (await page.locator("#snippet").innerText()).match(/npm install (\S+)/)[1];
+  assert.ok(existsSync(join(DIST, new URL(url).pathname.slice(BASE.length))), `${url} is part of the site`);
+
+  // 5,000 rows: finishes quickly and the page stays responsive.
+  await drop("big.csv", "name,description,category\n" + Array.from({ length: 5000 }, (_, i) => `Item ${i} boots,lightweight waterproof thing number ${i} for camping,c${i % 8}`).join("\n"));
+  await page.locator("#data-summary", { hasText: "5,000 rows" }).waitFor();
+  await page.evaluate(() => {
+    window.freeze = 0;
+    let last = performance.now();
+    setInterval(() => ((window.freeze = Math.max(window.freeze, performance.now() - last)), (last = performance.now())), 10);
+  });
+  const t = Date.now();
+  await build(60000);
+  const freeze = await page.evaluate(() => Math.round(window.freeze));
+  if (process.env.DEBUG_SITE) console.log(`5,000 rows: ${Date.now() - t} ms, longest freeze ${freeze} ms`);
+  assert.ok(freeze < 2500, `longest freeze ${freeze} ms`);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("the package on the site installs and builds a bundle, as the docs say", () => {
+  const dir = mkdtempSync(join(tmpdir(), "quanta-install-"));
+  try {
+    const { version } = JSON.parse(readFileSync(join(HERE, "../../packages/sdk-js/package.json"), "utf8"));
+    writeFileSync(join(dir, "package.json"), '{"private":true,"type":"module"}');
+    writeFileSync(join(dir, "products.csv"), "name,description\nTrail boots,for wet hikes\n");
+    const npm = (...a) => execFileSync("npm", a, { cwd: dir, encoding: "utf8", stdio: "pipe" });
+    npm("install", "--no-audit", "--no-fund", "--offline", join(DIST, `assets/sdk/quanta-search-${version}.tgz`));
+    assert.match(npm("exec", "--offline", "--", "quanta-build", "products.csv", "--out", "search"), /1 records/);
+    const out = execFileSync(process.execPath, ["--input-type=module", "-e", 'import { Quanta } from "quanta-search"; import "quanta-search/element"; import { FileStorage } from "quanta-search/node"; console.log(typeof Quanta.static, typeof FileStorage)'], { cwd: dir, encoding: "utf8" });
+    assert.equal(out.trim(), "function function");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+  // The old name belongs to somebody else on npm: no page may tell people to install it.
+  for (const f of htmlFiles(DIST)) assert.doesNotMatch(readFileSync(f, "utf8"), /quanta-sdk/, relative(DIST, f));
 });
 
 test("screenshots", { skip: !SHOTS }, async () => {

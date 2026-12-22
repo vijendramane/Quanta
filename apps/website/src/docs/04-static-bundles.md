@@ -27,7 +27,7 @@ Index files are named after their content, so hosts and CDNs can cache them fore
 The SDK includes a builder. It reads CSV, TSV, JSON or NDJSON:
 
 ```bash
-npx -p quanta-sdk quanta-build products.csv --out public/search --text name,description
+npx -y -p {{sdkUrl}} quanta-build products.csv --out public/search --text name,description
 ```
 
 | Option | Default | What it does |
@@ -38,12 +38,13 @@ npx -p quanta-sdk quanta-build products.csv --out public/search --text name,desc
 | `--id` | `id` or row number | Column with a unique id. |
 | `--metadata` | all columns | Columns kept for display and filters. |
 | `--title` | guessed | Column shown as the result title. |
-| `--no-compression` | compression on | Keep only full-precision vectors. |
+| `--currency` | none | Show the badge as money: `USD`, `EUR`, `INR`… |
+| `--no-compression` | gzip on | Write the index without gzip (several times larger). |
 
 ## Build from code
 
 ```js
-import { buildCollection, writeStaticBundle } from "quanta-sdk/node";
+import { buildCollection, writeStaticBundle } from "quanta-search/node";
 
 const rows = await db.query("select id, title, body, category, url from articles");
 const built = await buildCollection("articles", rows, {
@@ -71,7 +72,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: npx -y -p quanta-sdk quanta-build data/products.csv --out site/search --text name,description
+      - run: npx -y -p {{sdkUrl}} quanta-build data/products.csv --out site/search --text name,description
       - uses: actions/upload-pages-artifact@v3
         with: { path: site }
   deploy:
@@ -85,7 +86,7 @@ jobs:
 ## Use it from the SDK
 
 ```js
-import { Quanta } from "quanta-sdk";
+import { Quanta } from "quanta-search";
 
 const quanta = Quanta.static("https://example.com/search/");
 const articles = await quanta.sync("articles", { intervalMs: 5 * 60_000 });
@@ -126,5 +127,14 @@ The returned collection is the same `SyncedCollection` the cloud mode uses: `sea
 
 - **Same site:** nothing to configure.
 - **Another domain:** the host must send `Access-Control-Allow-Origin` for the folder. GitHub Pages, Netlify, Cloudflare Pages and most CDNs do by default.
-- **Size:** about 2.4 KB per record before compression. Collections over 1,000 records are compressed automatically (about 8×).
+- **Size and speed**, measured with the default settings (a visitor downloads the file once per version):
+
+  | Records | Words per record | Download | Build time |
+  | --- | --- | --- | --- |
+  | 1,000 | about 20 | 0.7 MB | under 1 s |
+  | 10,000 | about 20 | 6.6 MB | 7 s |
+  | 10,000 | about 65 | 14 MB | 8 s |
+  | 20,000 | about 35 | 19 MB | 15 s |
+
+  On the device the index is unpacked to about 2.4 KB per record, plus your metadata (about 50 MB for 20,000 records), so 20,000 is a sensible ceiling for phones. `--dimension 256` halves that, with slightly rougher matching. For more, use [Quanta Cloud](quickstart.html), which sends only what changed.
 - **Privacy:** anyone who can open your site can download the bundle, as with any public page. Keep private data in [Quanta Cloud](how-it-works.html), where keys control who can read each collection.

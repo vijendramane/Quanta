@@ -28,7 +28,7 @@ Imports run in the background with a progress bar. Rows that fail, for example r
 Write in batches with a secret key. Up to 1,000 records per request by default; the SDK splits larger arrays for you.
 
 ```ts
-import { Quanta } from "quanta-sdk";
+import { Quanta } from "quanta-search";
 const quanta = new Quanta({ apiKey: process.env.QUANTA_SECRET_KEY!, baseUrl: "{{apiUrl}}" });
 
 const rows = await db.query("SELECT id, name, description, price, stock FROM products");

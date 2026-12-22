@@ -26,6 +26,13 @@ export function loadEngine(source?: WasmSource | Promise<WasmSource>): Promise<v
       await (input === undefined ? init() : init({ module_or_path: input }));
     })().catch((e) => {
       ready = undefined; // allow another attempt (e.g. after coming back online)
+      if (!isNode() && /magic word|MIME|content.type|404/i.test(String(e))) {
+        throw new Error(
+          "the Quanta engine (quanta_wasm_bg.wasm) was not found next to the SDK. With Vite, add " +
+            'optimizeDeps: { exclude: ["quanta-search"] } to vite.config; elsewhere, pass its URL as the `wasm` option.',
+          { cause: e },
+        );
+      }
       throw e;
     });
   }

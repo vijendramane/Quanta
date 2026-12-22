@@ -91,7 +91,7 @@ export class IndexedDBStorage implements SyncStorage {
   }
 }
 
-/** IndexedDB in browsers; memory elsewhere (pass `FileStorage` from `quanta-sdk/node` on servers). */
+/** IndexedDB in browsers; memory elsewhere (pass `FileStorage` from `quanta-search/node` on servers). */
 export function defaultStorage(): SyncStorage {
   return IndexedDBStorage.available() ? new IndexedDBStorage() : new MemoryStorage();
 }

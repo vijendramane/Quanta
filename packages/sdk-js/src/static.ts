@@ -24,6 +24,7 @@
  */
 import { QuantaError, invalid } from "./errors.js";
 import type { EmbeddingSpec, Metric } from "./types.js";
+import { plain } from "./spell.js";
 import { WasmQuanta, embedText, engineVersion, loadEngine, type WasmSource } from "./wasm.js";
 
 export const STATIC_FORMAT = "quanta-static/1";
@@ -36,8 +37,9 @@ export interface StaticCollection {
   file: string;
   /** Changes whenever the data changes (content hash). Devices re-download when it does. */
   version: string;
-  /** SHA-256 of the file, hex. Checked after download when the runtime supports it. */
+  /** SHA-256 of the index (after unpacking), hex. Checked after download when the runtime supports it. */
   sha256?: string;
+  /** Size of the file, i.e. of the download. */
   bytes: number;
   records: number;
   dimension: number;
@@ -61,6 +63,10 @@ export interface StaticDisplay {
   url?: string;
   /** Numeric or short field shown as a badge, e.g. a price. */
   badge?: string;
+  /** ISO 4217 code (`USD`, `EUR`, `INR`…) when the badge is an amount of money. */
+  currency?: string;
+  /** Some searched text is not stored with the records, so a UI can't show why a result matched. */
+  text_hidden?: boolean;
 }
 
 export interface StaticManifest {
@@ -114,7 +120,17 @@ export class StaticSource {
   async download(name: string, entry: StaticCollection): Promise<Uint8Array> {
     const url = new URL(entry.file, this.manifestUrl).toString();
     const res = await this.get(url, false);
-    const bytes = new Uint8Array(await res.arrayBuffer());
+    const raw = new Uint8Array(await res.arrayBuffer());
+    if (!raw.length) throw new QuantaError("corrupt_snapshot", `${url} is empty (collection "${name}")`);
+    // Detected from the content, so it also works when a host already unpacked it on the way.
+    let bytes: Uint8Array = raw;
+    if (raw[0] === 0x1f && raw[1] === 0x8b) {
+      try {
+        bytes = await gunzip(raw);
+      } catch (e) {
+        throw new QuantaError("corrupt_snapshot", `${url} could not be unpacked: ${String((e as Error)?.message ?? e)}`);
+      }
+    }
     if (entry.sha256) {
       const got = await sha256Hex(bytes);
       if (got && got !== entry.sha256.toLowerCase()) {
@@ -124,7 +140,6 @@ export class StaticSource {
         );
       }
     }
-    if (!bytes.length) throw new QuantaError("corrupt_snapshot", `${url} is empty (collection "${name}")`);
     return bytes;
   }
 
@@ -187,9 +202,20 @@ export function validateManifest(m: unknown, where = "manifest"): StaticManifest
   for (const [name, c] of Object.entries(o.collections)) {
     if (!c || typeof c.file !== "string" || !c.file) throw bad(`collection "${name}" has no file`);
     if (typeof c.version !== "string" || !c.version) throw bad(`collection "${name}" has no version`);
-    if (/^[a-z]+:|^\/\//i.test(c.file)) throw bad(`collection "${name}": file must be a relative path`);
+    if (!isRelative(c.file)) throw bad(`collection "${name}": file must be a relative path`);
   }
   return o as StaticManifest;
+}
+
+/** Stays on the manifest's host. Resolved the way `fetch` does, so tabs or backslashes can't hide a host. */
+function isRelative(file: string): boolean {
+  const base = "https://bundle.invalid/";
+  try {
+    const u = new URL(file, base);
+    return u.origin === "https://bundle.invalid" && !/^\s*[a-z][a-z0-9+.-]*:/i.test(file);
+  } catch {
+    return false;
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -211,7 +237,7 @@ export interface BuildOptions {
   /** Vector size of the built-in embedder (default 512). */
   dimension?: number;
   metric?: Metric;
-  /** Compress vectors (PQ) once the collection is large. Default true. */
+  /** Gzip the index file: typically a quarter of the size to download. Default true. */
   compression?: boolean;
   /** UI hints stored in the manifest. Guessed from field names when omitted. */
   display?: StaticDisplay;
@@ -228,7 +254,7 @@ export interface BuiltCollection {
   file: string;
   bytes: Uint8Array;
   entry: StaticCollection;
-  /** Rows that were skipped (no text), with the reason. */
+  /** Rows that were skipped (no text, duplicate id…), with the reason. */
   skipped: { index: number; reason: string }[];
 }
 
@@ -248,12 +274,15 @@ export async function buildCollection(name: string, rows: Row[], o: BuildOptions
   const db = new WasmQuanta({
     dim,
     metric,
-    pq: { enabled: o.compression ?? true },
+    // Product quantization speeds up very large graphs but keeps the full vectors for
+    // re-ranking, so in a file it only adds size and minutes of build time.
+    pq: { enabled: false },
   });
   const seen = new Set<string>();
   const skipped: BuiltCollection["skipped"] = [];
   const fields: Record<string, "string" | "number" | "boolean"> = {};
-  const step = Math.max(1, Math.floor(rows.length / 50));
+  let hidden = false;
+  let breath = Date.now();
   try {
     for (let i = 0; i < rows.length; i++) {
       const row = rows[i];
@@ -266,8 +295,17 @@ export async function buildCollection(name: string, rows: Row[], o: BuildOptions
         skipped.push({ index: i, reason: "no text to search" });
         continue;
       }
+      const vector = embedText(text, dim);
+      if (!vector.some((x) => x !== 0)) {
+        skipped.push({ index: i, reason: "no searchable words" });
+        continue;
+      }
       let id = String(idOf(row, i) ?? "").trim();
-      if (!id) id = String(i + 1);
+      if (!id) {
+        // Never take an id another row may use.
+        id = `row-${i + 1}`;
+        while (seen.has(id)) id += "_";
+      }
       if (seen.has(id)) {
         skipped.push({ index: i, reason: `duplicate id "${id}"` });
         continue;
@@ -278,23 +316,20 @@ export async function buildCollection(name: string, rows: Row[], o: BuildOptions
         const t = typeof v;
         if ((t === "string" || t === "number" || t === "boolean") && !(k in fields)) fields[k] = t as "string";
       }
-      db.upsert(id, embedText(text, dim), meta);
-      if (o.onProgress && (i % step === 0 || i === rows.length - 1)) {
+      if (!hidden && seen.size <= 200) hidden = hidesText(text, meta); // a sample is enough
+      db.upsert(id, vector, meta);
+      // Let a page repaint and respond on big imports.
+      if (o.onProgress && Date.now() - breath > 40) {
         o.onProgress(i + 1, rows.length);
-        // Let a page repaint its progress bar on big imports.
-        if (rows.length > 2000) await new Promise((r) => setTimeout(r, 0));
+        await yieldToPage();
+        breath = Date.now();
       }
     }
+    o.onProgress?.(rows.length, rows.length);
     if (db.size === 0) throw invalid("no rows had text to index");
-    if ((o.compression ?? true) && db.size >= 1000) {
-      try {
-        db.trainPq();
-      } catch {
-        // too few distinct vectors to train; full-precision index still works
-      }
-    }
-    const bytes = db.toBytes();
-    const hash = (await sha256Hex(bytes)) ?? fnvHex(bytes);
+    const image = db.toBytes();
+    const hash = (await sha256Hex(image)) ?? fnvHex(image);
+    const bytes = (o.compression ?? true) && typeof CompressionStream === "function" ? await gzip(image) : image;
     const version = hash.slice(0, 12);
     const file = `${name}.${version.slice(0, 8)}.qdb`;
     const entry: StaticCollection = {
@@ -306,10 +341,11 @@ export async function buildCollection(name: string, rows: Row[], o: BuildOptions
       metric,
       embedding: builtinEmbedding(dim),
       fields,
-      display: o.display ?? guessDisplay(Object.keys(fields)),
+      display: { ...(o.display ?? guessDisplay(Object.keys(fields))) },
       updated: new Date().toISOString(),
     };
     if (hash.length === 64) entry.sha256 = hash;
+    if (hidden) entry.display!.text_hidden = true;
     if (o.description) entry.description = o.description;
     return { name, file, bytes, entry, skipped };
   } finally {
@@ -321,7 +357,7 @@ export async function buildCollection(name: string, rows: Row[], o: BuildOptions
 export function createManifest(collections: BuiltCollection[], o: { name?: string } = {}): StaticManifest {
   const m: StaticManifest = {
     format: STATIC_FORMAT,
-    generator: `quanta-sdk (engine ${safeVersion()})`,
+    generator: `quanta-search (engine ${safeVersion()})`,
     updated: new Date().toISOString(),
     collections: {},
   };
@@ -337,9 +373,12 @@ export function builtinEmbedding(dim = DEFAULT_DIMENSION): EmbeddingSpec {
 
 /** Pick likely title / body / image / url / badge fields from field names. */
 export function guessDisplay(fields: string[]): StaticDisplay {
+  // Exact name, else one word of it ("product_name", "bodyText"), else its ending ("productname").
+  const words = (f: string) => f.replace(/([a-z\d])([A-Z])/g, "$1 $2").toLowerCase().split(/[^\p{L}\p{N}]+/u);
   const find = (...names: string[]) =>
     fields.find((f) => names.includes(f.toLowerCase())) ??
-    fields.find((f) => names.some((n) => f.toLowerCase().includes(n)));
+    fields.find((f) => words(f).some((w) => names.includes(w) || names.includes(w.replace(/s$/, "")))) ??
+    fields.find((f) => names.some((n) => f.toLowerCase().endsWith(n)));
   const d: StaticDisplay = {};
   const title = find("title", "name", "question", "heading", "subject", "label");
   const body = find("description", "summary", "answer", "body", "content", "text", "excerpt");
@@ -362,10 +401,14 @@ export function guessDisplay(fields: string[]): StaticDisplay {
  */
 export function parseCsv(text: string, o: { delimiter?: string; convert?: boolean } = {}): Row[] {
   if (text.charCodeAt(0) === 0xfeff) text = text.slice(1);
-  const firstLine = text.slice(0, text.search(/\r?\n|$/));
-  const delim =
-    o.delimiter ??
-    [",", ";", "\t"].reduce((best, d) => (count(firstLine, d) > count(firstLine, best) ? d : best), ",");
+  let delimiter = o.delimiter;
+  // Excel's own hint: a first line such as `sep=;`.
+  const sep = /^sep=(.)\r?\n/i.exec(text);
+  if (sep) {
+    delimiter ??= sep[1];
+    text = text.slice(sep[0].length);
+  }
+  const delim = delimiter ?? guessDelimiter(text);
   const records: string[][] = [];
   let row: string[] = [];
   let field = "";
@@ -379,7 +422,10 @@ export function parseCsv(text: string, o: { delimiter?: string; convert?: boolea
           i++;
         } else quoted = false;
       } else field += ch;
-    } else if (ch === '"' && field === "") quoted = true;
+    } else if (ch === '"' && field.trim() === "") {
+      field = "";
+      quoted = true;
+    }
     else if (ch === delim) {
       row.push(field);
       field = "";
@@ -396,13 +442,22 @@ export function parseCsv(text: string, o: { delimiter?: string; convert?: boolea
     records.push(row);
   }
   const nonEmpty = records.filter((r) => r.some((c) => c.trim() !== ""));
-  const header = (nonEmpty.shift() ?? []).map((h, i) => h.trim() || `column${i + 1}`);
+  const used = new Set<string>();
+  const header = (nonEmpty.shift() ?? []).map((h, i) => {
+    const base = h.trim() || `column${i + 1}`;
+    let name = base;
+    for (let n = 2; used.has(name); n++) name = `${base}_${n}`; // two columns with one name: keep both
+    used.add(name);
+    return name;
+  });
+  // A column holding codes (ZIP 00501, phone +91…, long EANs) stays text in every row.
+  const codes = header.map((_, i) => nonEmpty.some((r) => /^(-?0\d+|\+\d+|-?\d{16,})$/.test((r[i] ?? "").trim())));
   const convert = o.convert ?? true;
   return nonEmpty.map((cells) => {
     const out: Row = {};
     header.forEach((h, i) => {
       const raw = cells[i] ?? "";
-      out[h] = convert ? convertCell(raw) : raw;
+      out[h] = convert && !codes[i] ? convertCell(raw) : raw;
     });
     return out;
   });
@@ -437,8 +492,66 @@ export function parseJsonRows(text: string): Row[] {
 
 // ----- helpers -----
 
-function count(s: string, d: string): number {
-  return s.split(d).length - 1;
+/** The delimiter used most in the header row, ignoring quoted text. */
+function guessDelimiter(text: string): string {
+  const n: Record<string, number> = { ",": 0, ";": 0, "\t": 0 };
+  let quoted = false;
+  for (const ch of text) {
+    if (ch === '"') quoted = !quoted;
+    else if (!quoted && (ch === "\n" || ch === "\r")) break;
+    else if (!quoted && ch in n) n[ch]!++;
+  }
+  return [",", ";", "\t"].reduce((best, d) => (n[d]! > n[best]! ? d : best));
+}
+
+/**
+ * Text of a CSV or JSON file in whatever encoding a spreadsheet saved it: UTF-8, UTF-16 with a
+ * byte-order mark, or Windows-1252 (Excel's plain "CSV"). Throws a helpful error for `.xlsx`/`.xls`.
+ */
+export function decodeText(data: ArrayBuffer | Uint8Array): string {
+  const b = data instanceof Uint8Array ? data : new Uint8Array(data);
+  const starts = (...sig: number[]) => sig.every((x, i) => b[i] === x);
+  if (starts(0x50, 0x4b, 0x03, 0x04) || starts(0xd0, 0xcf, 0x11, 0xe0)) {
+    throw invalid("this is a spreadsheet or zip file. In Excel or Google Sheets, save it as CSV (UTF-8) and use that file");
+  }
+  if (starts(0xff, 0xfe)) return new TextDecoder("utf-16le").decode(b);
+  if (starts(0xfe, 0xff)) return new TextDecoder("utf-16be").decode(b);
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(b);
+  } catch {
+    return new TextDecoder("windows-1252").decode(b);
+  }
+}
+
+/** Let the browser paint and handle input. Unlike timers, messages aren't slowed down in background tabs. */
+function yieldToPage(): Promise<void> {
+  if (typeof MessageChannel !== "function") return new Promise((r) => setTimeout(r, 0));
+  return new Promise((resolve) => {
+    const c = new MessageChannel();
+    c.port1.onmessage = () => {
+      c.port1.close();
+      resolve();
+    };
+    c.port2.postMessage(0);
+  });
+}
+
+async function pipe(bytes: Uint8Array, through: CompressionStream | DecompressionStream): Promise<Uint8Array> {
+  const stream = new Blob([bytes as unknown as ArrayBuffer]).stream().pipeThrough(through as unknown as ReadableWritablePair<Uint8Array, Uint8Array>);
+  return new Uint8Array(await new Response(stream as unknown as BodyInit).arrayBuffer());
+}
+const gzip = (bytes: Uint8Array) => pipe(bytes, new CompressionStream("gzip"));
+function gunzip(bytes: Uint8Array): Promise<Uint8Array> {
+  if (typeof DecompressionStream !== "function") {
+    throw new Error("this browser is too old (it has no DecompressionStream); update it, or build with compression off");
+  }
+  return pipe(bytes, new DecompressionStream("gzip"));
+}
+
+/** True when a record is searched by words its stored metadata does not show. */
+function hidesText(text: string, meta: Record<string, unknown>): boolean {
+  const shown = new Set(plain(Object.values(meta).filter((v) => v !== null && (typeof v !== "object" || Array.isArray(v))).join(" ")));
+  return plain(text).some((w) => !shown.has(w));
 }
 
 function convertCell(raw: string): unknown {
@@ -455,6 +568,7 @@ function textGetter(rows: Row[], t: BuildOptions["text"]): (row: Row) => string 
   if (t === undefined) {
     const keys = new Set<string>();
     for (const r of rows.slice(0, 50)) {
+      if (!r || typeof r !== "object") continue;
       for (const [k, v] of Object.entries(r ?? {})) if (typeof v === "string" && !/^(id|_id|url|link|href|image|img)$/i.test(k)) keys.add(k);
     }
     fields = [...keys];
@@ -469,8 +583,8 @@ function textGetter(rows: Row[], t: BuildOptions["text"]): (row: Row) => string 
 
 function idGetter(rows: Row[], id: BuildOptions["id"]): (row: Row, i: number) => unknown {
   if (typeof id === "function") return id;
-  const field = id ?? (rows.some((r) => r && "id" in r) ? "id" : undefined);
-  return field ? (r, i) => r[field] ?? i + 1 : (_r, i) => i + 1;
+  const field = id ?? (rows.some((r) => r && typeof r === "object" && "id" in r) ? "id" : undefined);
+  return field ? (r) => r[field] : (_r, i) => i + 1;
 }
 
 function metaGetter(m: BuildOptions["metadata"]): (row: Row) => Record<string, unknown> {

@@ -142,6 +142,22 @@ test("browser: static bundle (no server), IndexedDB, reopen offline", { skip: !c
         return { size: products.size, top: r.results[0].id, online };
       });
     assert.deepEqual(await run(), { size: 2, top: "mug", online: true });
+    // Frameworks (React 19, Vue) set a property when the element has one of that name.
+    const props = await page.evaluate(async () => {
+      await import("/dist/element.js");
+      const el = document.createElement("quanta-search");
+      for (const name of ["src", "collection", "placeholder", "k", "theme", "facets", "currency", "min-score"]) {
+        if (name in el) el[name] = "products";
+        else el.setAttribute(name, "products");
+      }
+      el.filter = { price: { $lte: 5 } };
+      const object = el.getAttribute("filter");
+      el.filter = '{"a":1}';
+      const text = el.filter;
+      el.filter = undefined;
+      return { collection: el.getAttribute("collection"), object, text, gone: el.hasAttribute("filter"), broken: (el.filter = "{oops") && el.filter };
+    });
+    assert.deepEqual(props, { collection: "products", object: '{"price":{"$lte":5}}', text: { a: 1 }, gone: false, broken: undefined });
     await page.reload();
     await page.evaluate(() => {
       globalThis.__offline = true;

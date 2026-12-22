@@ -13,7 +13,7 @@ bg: calm
 </section>
 
 <section class="studio-section">
-  <div class="wrap studio" id="studio" data-site="{{siteUrl}}" data-base="{{base}}">
+  <div class="wrap studio" id="studio" data-site="{{siteUrl}}" data-sdk="{{sdkUrl}}">
     <ol class="steps" aria-label="Steps">
       <li><button type="button" data-step="1" aria-current="step"><span>1</span>Add data</button></li>
       <li><button type="button" data-step="2" disabled><span>2</span>Choose fields</button></li>
@@ -80,7 +80,7 @@ bg: calm
         <summary>Advanced</summary>
         <div class="adv-grid">
           <label><span class="small muted">Unique id column</span><select id="id-field"></select></label>
-          <label class="check"><input type="checkbox" id="compression" checked> <span>Compress large indexes (smaller download)</span></label>
+          <label><span class="small muted">Currency of the badge</span><select id="currency"><option value="">Not money</option><option>USD</option><option>EUR</option><option>GBP</option><option>INR</option><option>AUD</option><option>CAD</option><option>JPY</option><option>CNY</option><option>BRL</option><option>MXN</option><option>CHF</option><option>SEK</option><option>AED</option><option>SAR</option><option>SGD</option><option>ZAR</option><option>NGN</option><option>KES</option><option>IDR</option><option>PHP</option><option>TRY</option><option>PLN</option></select></label>
         </div>
       </details>
       <div class="panel-actions">
@@ -93,7 +93,7 @@ bg: calm
     <div class="panel" data-panel="3" hidden>
       <div class="try">
         <div class="try-main">
-          <div class="panel-head"><div><h2>Try your search</h2><p class="muted">This is the exact search your visitors get. Try a question in your own words.</p></div></div>
+          <div class="panel-head"><div><h2>Try your search</h2><p class="muted">This is the exact search your visitors get. Type what your visitors would type.</p></div></div>
           <div class="preview-frame">
             <div class="preview-bar" aria-hidden="true"><i></i><i></i><i></i><span id="preview-url">your-site.com</span></div>
             <div class="preview-body" id="preview"></div>
@@ -166,7 +166,7 @@ bg: calm
       <div class="card update-card">
         <div>
           <h3>Updating later</h3>
-          <p class="muted">Open this project again from <b>Your projects</b>, rebuild, and replace the files. Every visitor's device notices the new version on its next visit and downloads it once. To rebuild automatically from a CSV in your repository, use <code>npx quanta-build</code> in a GitHub Action.</p>
+          <p class="muted">Open this project again from <b>Your projects</b>, rebuild, and replace the files. Every visitor's device notices the new version on its next visit and downloads it once. To rebuild automatically from a CSV in your repository, use the command-line builder in a GitHub Action.</p>
         </div>
         <a class="btn" href="{{base}}docs/static-bundles.html">Automate updates →</a>
       </div>

@@ -1,17 +1,24 @@
 ---
 title: JavaScript SDK
 group: Reference
-description: quanta-sdk for browsers, PWAs, hybrid mobile apps, Node.js, Bun and Deno.
+description: quanta-search for browsers, PWAs, hybrid mobile apps, Node.js, Bun and Deno.
 ---
 
 ```bash
-npm install quanta-sdk
+npm install {{sdkUrl}}
+```
+
+**Vite** (its dev server moves packages away from their WebAssembly file) needs one setting. Production builds work either way:
+
+```js
+// vite.config.js
+export default { optimizeDeps: { exclude: ["quanta-search"] } };
 ```
 
 ## Create a client
 
 ```ts
-import { Quanta } from "quanta-sdk";
+import { Quanta } from "quanta-search";
 
 const quanta = new Quanta({
   apiKey: "qk_public_…",          // or a secret key on servers
@@ -36,7 +43,7 @@ products.isStatic;  // true
 products.version;   // version on the device; changes when you publish
 ```
 
-Building bundles: `buildCollection(name, rows, options)`, `createManifest(built[])`, `parseCsv(text)` and `parseJsonRows(text)` work in browsers and Node; `writeStaticBundle(dir, built[])` (from `quanta-sdk/node`) writes the folder. See [static bundles](static-bundles.html).
+Building bundles: `buildCollection(name, rows, options)`, `createManifest(built[])`, `parseCsv(text)` and `parseJsonRows(text)` work in browsers and Node; `writeStaticBundle(dir, built[])` (from `quanta-search/node`) writes the folder. See [static bundles](static-bundles.html).
 
 ## Sync a collection to the device
 
@@ -48,7 +55,7 @@ It resolves when a local copy is ready: at once if one was saved before (it then
 
 | Option | Default | Meaning |
 | --- | --- | --- |
-| `storage` | IndexedDB in browsers, memory elsewhere | Where the copy is kept. `MemoryStorage`, `IndexedDBStorage(name)`, `FileStorage(dir)` from `quanta-sdk/node`, or your own `{ load, save, remove }`. |
+| `storage` | IndexedDB in browsers, memory elsewhere | Where the copy is kept. `MemoryStorage`, `IndexedDBStorage(name)`, `FileStorage(dir)` from `quanta-search/node`, or your own `{ load, save, remove }`. |
 | `intervalMs` | `60000` | Background refresh interval; `0` turns automatic refresh off |
 | `pageSize` | server maximum | Changes per request while catching up |
 | `embed` | – | `(text) => vector` for on-device query embedding |
@@ -60,6 +67,7 @@ It resolves when a local copy is ready: at once if one was saved before (it then
 | Member | Description |
 | --- | --- |
 | `search({ text \| vector, k = 10, filter, ef, exact, includeMetadata = true })` | Local search. Returns `{ results, tookMs, source: "local" }`. |
+| | Up to about 20,000 records every record is compared, so results are exact; above that the index is used (tune it with `ef`, or force either with `exact`). Search returns the *nearest* records even when none is a good match: check `score` if you need a cutoff. |
 | `get(id, { includeVector })` | A record from the device, or `null` |
 | `ids()` | All ids on the device |
 | `sync()` | Fetch changes now. Returns `{ kind: "snapshot" \| "changes" \| "unchanged", upserted, deleted, seq, tookMs }`. |

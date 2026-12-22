@@ -1,4 +1,4 @@
-# quanta-sdk
+# quanta-search
 
 JavaScript / TypeScript SDK for **Quanta**: instant AI search that runs on the user's device and keeps working offline.
 
@@ -8,7 +8,7 @@ JavaScript / TypeScript SDK for **Quanta**: instant AI search that runs on the u
 - **`<quanta-search>`**: a complete search box for any web page, in one tag.
 
 ```bash
-npm install quanta-sdk
+npm install https://vijendramane.github.io/Quanta/assets/sdk/quanta-search-0.2.0.tgz
 ```
 
 ## No server: static bundles
@@ -16,13 +16,13 @@ npm install quanta-sdk
 Build a bundle from a CSV or JSON file (or use [Quanta Studio](https://vijendramane.github.io/Quanta/studio.html) in the browser):
 
 ```bash
-npx -p quanta-sdk quanta-build products.csv --out public/search --text name,description
+npx -y -p https://vijendramane.github.io/Quanta/assets/sdk/quanta-search-0.2.0.tgz quanta-build products.csv --out public/search --text name,description
 ```
 
 Search it from any page or app:
 
 ```ts
-import { Quanta } from "quanta-sdk";
+import { Quanta } from "quanta-search";
 
 const products = await Quanta.static("/search/").sync("products"); // downloads once, then offline
 const { results } = await products.search({ text: "boots for wet hikes", k: 5, filter: { in_stock: true } });
@@ -31,11 +31,11 @@ const { results } = await products.search({ text: "boots for wet hikes", k: 5, f
 Or drop in the ready-made search box:
 
 ```html
-<script type="module">import "quanta-sdk/element";</script>
+<script type="module" src="https://vijendramane.github.io/Quanta/assets/quanta-search.js"></script>
 <quanta-search src="/search/" collection="products" placeholder="Search products"></quanta-search>
 ```
 
-Devices re-check `quanta.json` on launch, every minute and when they come back online, and download the index again only when its version changed (each file is checked against its SHA-256). Build from code with `buildCollection(name, rows, options)` + `createManifest([...])` (browser or Node) or `writeStaticBundle(dir, [...])` from `quanta-sdk/node`. Details: [static bundles](../../apps/website/src/docs/04-static-bundles.md), [search widget](../../apps/website/src/docs/07-embed.md).
+Devices re-check `quanta.json` on launch, every minute and when they come back online, and download the index again only when its version changed (each file is checked against its SHA-256). Build from code with `buildCollection(name, rows, options)` + `createManifest([...])` (browser or Node) or `writeStaticBundle(dir, [...])` from `quanta-search/node`. Details: [static bundles](../../apps/website/src/docs/04-static-bundles.md), [search widget](../../apps/website/src/docs/07-embed.md).
 
 ## Two kinds of key
 
@@ -49,7 +49,7 @@ Create keys in the Quanta console under **Project → API keys**. A publishable 
 ## In your app: sync once, search offline
 
 ```ts
-import { Quanta } from "quanta-sdk";
+import { Quanta } from "quanta-search";
 
 const quanta = new Quanta({
   apiKey: "qk_public_...",
@@ -122,7 +122,7 @@ Bundlers (Vite, webpack 5, esbuild, Next.js, Rollup) pick up the `.wasm` file au
 ## On your backend
 
 ```ts
-import { Quanta } from "quanta-sdk";
+import { Quanta } from "quanta-search";
 
 const quanta = new Quanta({ apiKey: process.env.QUANTA_SECRET_KEY!, baseUrl: process.env.QUANTA_URL! });
 
@@ -150,7 +150,7 @@ await quanta.collection("images").upsert([{ id: "img1", vector: clipVector, meta
 Server-side sync works too. `FileStorage` keeps the copy on disk, which suits edge workers and Electron:
 
 ```ts
-import { Quanta, FileStorage } from "quanta-sdk/node";
+import { Quanta, FileStorage } from "quanta-search/node";
 const local = await quanta.sync("products", { storage: new FileStorage("./.quanta") });
 ```
 

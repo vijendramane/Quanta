@@ -39,7 +39,7 @@ export class Quanta {
 
   /**
    * Serverless mode: use collections published as static files (by Quanta Studio,
-   * `npx quanta-build`, or `buildCollection`). No server and no API key.
+   * the `quanta-build` command, or `buildCollection`). No server and no API key.
    *
    * ```ts
    * const quanta = Quanta.static("https://you.github.io/site/search/");

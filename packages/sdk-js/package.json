@@ -1,6 +1,6 @@
 {
-  "name": "quanta-sdk",
-  "version": "0.1.0",
+  "name": "quanta-search",
+  "version": "0.2.0",
   "description": "Quanta SDK: instant offline AI search. Sync a collection from Quanta Cloud or from static files (no server), and search it on the device.",
   "license": "MIT OR Apache-2.0",
   "type": "module",

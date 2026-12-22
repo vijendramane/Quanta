@@ -31,7 +31,7 @@ Quanta has three parts:
 | **Operations** | One Docker image, automatic HTTPS with Caddy, automatic backups, health checks, Prometheus metrics, JSON logs, rate limits. |
 
 ```ts
-import { Quanta } from "quanta-sdk";
+import { Quanta } from "quanta-search";
 
 const quanta = new Quanta({ apiKey: "qk_public_…", baseUrl: "https://quanta.yourcompany.com" });
 const products = await quanta.sync("products");             // downloads once, then keeps it updated

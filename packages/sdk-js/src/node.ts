@@ -1,5 +1,5 @@
 /**
- * Node.js extras: `import { FileStorage } from "quanta-sdk/node"`.
+ * Node.js extras: `import { FileStorage } from "quanta-search/node"`.
  * Also suitable for Electron and other desktop runtimes with a file system.
  */
 import { mkdir, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";

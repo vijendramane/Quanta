@@ -7,8 +7,8 @@ import { $, reduced, onVisible } from "../lib.js";
   const C = { a: "#6d63ff", b: "#22b8a0", c: "#f0a540", d: "#e2557a", e: "#3b82f6", f: "#8b5cf6" };
   const scenes = [
     { q: "boots for wet hikes", offline: true, items: [["Trailblazer Hiking Boots", "Waterproof · ankle support", "$129", C.a], ["Rain Boots", "Waterproof rubber", "$49", C.b], ["Merino Hiking Socks", "Stay dry, no odor", "$19", C.c], ["Packable Rain Jacket", "Waterproof shell", "$99", C.d]] },
-    { q: "something warm for camping", offline: true, items: [["Down Sleeping Bag", "Comfort to −5 °C", "$189", C.e], ["Insulated Parka", "Hooded, windproof", "$240", C.f], ["Merino Base Layer", "Warm, breathable", "$79", C.c], ["Fleece Camp Blanket", "Packs small", "$39", C.b]] },
-    { q: "gift for a cyclist", offline: false, items: [["Bike Light Set", "USB rechargeable", "$35", C.a], ["Cycling Gloves", "Padded palms", "$29", C.d], ["Insulated Bottle", "Keeps cold 24 h", "$25", C.b], ["Saddle Bag", "Fits a spare tube", "$42", C.e]] },
+    { q: "insulated and warm for camp", offline: true, items: [["Down Sleeping Bag", "Comfort to −5 °C", "$189", C.e], ["Insulated Parka", "Hooded, windproof", "$240", C.f], ["Merino Base Layer", "Warm, breathable", "$79", C.c], ["Fleece Camp Blanket", "Packs small", "$39", C.b]] },
+    { q: "cycling lights and gloves", offline: false, items: [["Cycling Light Set", "USB rechargeable", "$35", C.a], ["Cycling Gloves", "Padded palms", "$29", C.d], ["Insulated Bottle", "Keeps cold 24 h", "$25", C.b], ["Saddle Bag", "Fits a spare tube", "$42", C.e]] },
   ];
   let i = 0, alive = false, busy = false;
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

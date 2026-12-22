@@ -4,7 +4,8 @@ export function appSnippets(base: string, collection: string, key = "qk_public_â
   return [
     {
       label: "Web / PWA",
-      code: `import { Quanta } from "quanta-sdk";
+      code: `// npm install https://vijendramane.github.io/Quanta/assets/sdk/quanta-search-0.2.0.tgz
+import { Quanta } from "quanta-search";
 
 const quanta = new Quanta({
   apiKey: "${key}",            // publishable key: safe in apps
@@ -23,7 +24,7 @@ const { results } = await ${ident(collection)}.search({
       label: "Mobile (Capacitor / Ionic)",
       code: `// Same code as the web: the SDK stores data in the
 // app's IndexedDB and searches on the phone, offline.
-import { Quanta } from "quanta-sdk";
+import { Quanta } from "quanta-search";
 
 const quanta = new Quanta({ apiKey: "${key}", baseUrl: "${base}" });
 const ${ident(collection)} = await quanta.sync("${collection}");
@@ -45,7 +46,7 @@ export function backendSnippets(base: string, collection: string, key = "qk_secr
   return [
     {
       label: "Node.js",
-      code: `import { Quanta } from "quanta-sdk";
+      code: `import { Quanta } from "quanta-search";
 
 const quanta = new Quanta({
   apiKey: process.env.QUANTA_SECRET_KEY,   // ${key}
